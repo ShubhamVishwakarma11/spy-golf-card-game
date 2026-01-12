@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import type { Card } from "@shared/types/card.ts";
 
 // Load environment variables
 dotenv.config();
@@ -8,6 +9,8 @@ dotenv.config();
 // Initialize express app
 const app = express();
 const PORT = process.env["PORT"] || 8080;
+
+const card: Card = { suit: "hearts", value: 10 };
 
 // Middleware
 app.use(cors());
