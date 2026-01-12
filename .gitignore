@@ -5,4 +5,4 @@ build/
 .env
 .vercel
 .turbo
-pnpm-lock.yaml  <-- KEEP this! Do NOT ignore lock files.
+pnpm-lock.yaml
