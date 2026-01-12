@@ -1,0 +1,8 @@
+# Dependency directories
+node_modules/
+dist/
+build/
+
+# Environment variables (CRITICAL)
+.env
+.DS_Store
