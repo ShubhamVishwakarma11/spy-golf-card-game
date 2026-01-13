@@ -1,58 +1,117 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
+import { Label } from "@/components/ui/label";
+import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp";
 import { useEffect, useState } from "react";
+import { redirect } from "next/navigation";
+import { toast } from "sonner";
 import { io, Socket } from "socket.io-client";
 
 const socket: Socket = io("http://localhost:8080");
 
 export default function Home() {
-  const [messages, setMessages] = useState<{ id: string; msg: string }[]>([]);
-  const [input, setInput] = useState<string>("");
+  const [username, setUsername] = useState<string>("");
+  const [roomCode, setRoomCode] = useState<string>("");
 
-  // useEffect to handle incoming messages
   useEffect(() => {
-    socket.on("message", ({ id, msg }: { id: string; msg: string }) => {
-      setMessages((prevMessages) => [...prevMessages, { id, msg }]);
-    });
-
-    return () => {
-      socket.off("message");
-    };
+    (async () => {
+      const data = localStorage.getItem("spy-golf-username");
+      if (data) {
+        setUsername(data);
+      }
+    })();
   }, []);
 
-  // send message function
-  const sendMessage = () => {
-    if (input.trim() === "") return;
-    socket.emit("message", input);
-    setMessages((prevMessages) => [...prevMessages, { id: "You", msg: input }]);
-    setInput("");
+  const handleJoinRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!username) {
+      toast.error("Please enter a username");
+      return;
+    }
+    if (roomCode.length !== 6) {
+      toast.error("Please enter a valid room code");
+      return;
+    }
+    await localStorage.setItem("spy-golf-username", username);
+    redirect(`/room/${roomCode}`);
+
+    // Logic to join room
+    
   };
 
   return (
-    <div className="flex flex-col gap-5 min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      Hello to my Spy Golf Card Game!
-      <div className="flex items-center justify-center gap-2">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          className="rounded border border-zinc-300 p-2 dark:border-zinc-700 dark:bg-zinc-900"
-        />
-        <button
-          onClick={sendMessage}
-          className="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
-        >
-          Send
-        </button>
+    <div className="bg-zinc-950 h-screen w-screen flex flex-col items-center justify-center gap-12 p-2 md:p-12">
+      <div className=" flex flex-col gap-4 justify-center items-center w-full md:max-w-2/3 max-w-[95%]">
+        <h1 className="text-5xl font-bold">♤♡♧♢ Spy Golf Card Game</h1>
+        <p className="text-xl">
+          Enter a username and join or create a game room.
+        </p>
       </div>
-      <div className="mt-5 w-full max-w-md">
-        <h2 className="mb-2 text-lg font-semibold">Messages:</h2>
-        <div className="h-64 w-full overflow-y-auto rounded border border-zinc-300 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
-          {messages.map((message, index) => (
-            <div key={index} className="mb-2">
-              <strong>{message.id}:</strong> {message.msg}
+      <div className="w-full flex flex-col gap-4 justify-center items-center md:max-w-2/3 max-w-[95%]">
+        <div className="flex justify-center items-center md:w-3/4 w-full gap-4">
+          <Label htmlFor="username" className="text-2xl w-3/4  ">
+            1. Enter your Username 👉
+          </Label>
+          <Input
+            id="username"
+            placeholder="Username"
+            className="text-lg"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </div>
+
+        <h2 className="text-2xl  mt-4">
+          2. Join a Room with a Room Code or Create a New Room
+        </h2>
+        <div className="mt-2 flex flex-col justify-center items-center gap-10">
+          <div className="join flex md:flex-row  flex-col justify-center items-center gap-4">
+            <div className="">
+              <InputOTP
+                maxLength={6}
+                pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
+                value={roomCode}
+                onChange={(val) => {
+                  setRoomCode(val);
+                }}
+              >
+                <InputOTPGroup>
+                  <InputOTPSlot index={0} className="w-12 h-12 text-lg" />
+                  <InputOTPSlot index={1} className="w-12 h-12 text-lg" />
+                  <InputOTPSlot index={2} className="w-12 h-12 text-lg" />
+                  <InputOTPSlot index={3} className="w-12 h-12 text-lg" />
+                  <InputOTPSlot index={4} className="w-12 h-12 text-lg" />
+                  <InputOTPSlot index={5} className="w-12 h-12 text-lg" />
+                </InputOTPGroup>
+              </InputOTP>
             </div>
-          ))}
+            <Button
+              size="lg"
+              className="bg-emerald-600 hover:bg-emerald-700 hover:cursor-pointer"
+              onClick={handleJoinRoom}
+            >
+              <span className="text-white text-lg">Join Room</span>
+            </Button>
+          </div>
+          <div className="">
+            <p>or</p>
+          </div>
+          <div className="create">
+            <Button
+              size="lg"
+              className="bg-blue-600 hover:bg-blue-700 hover:cursor-pointer"
+            >
+              <span className="text-white text-lg">Create Room</span>
+            </Button>
+          </div>
         </div>
       </div>
     </div>

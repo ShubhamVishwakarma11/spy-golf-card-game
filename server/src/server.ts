@@ -24,12 +24,40 @@ app.use(express.urlencoded({ extended: true }));
 
 // Socket.io connection
 io.on("connection", (socket) => {
-  console.log("A user connected:", socket.id);
+  console.log("User connected:", socket.id);
 
-  socket.on("message", (msg) => {
-    console.log("Message received:", msg);
+  // ROOM HANDLERS
+  socket.on("room:join", (data, callback) => {
+    const { username, code } = data;
 
-    socket.broadcast.emit("message", { id: socket.id, msg });
+    if (!username) {
+      callback({ status: "error", message: "Invalid username" });
+      return;
+    }
+    if (!code || code.length !== 6) {
+      callback({ status: "error", message: "Invalid room code" });
+      return;
+    }
+
+    socket.data.user = { username, code };
+
+    socket.join(code);
+
+    socket.to(code).emit("user:joined", { username });
+    console.log(`${username} joined room: ${code}`);
+
+    callback({ status: "ok" });
+  });
+
+  socket.on("message:send", (data) => {
+    const user = socket.data.user;
+    if (!user || !user.code || !user.username) return;
+
+    const msg = data.text;
+
+    socket
+      .to(user.code)
+      .emit("message:receive", { id: socket.id, msg, username: user.username });
   });
 
   socket.on("disconnect", () => {
