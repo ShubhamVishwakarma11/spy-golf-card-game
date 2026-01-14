@@ -6,7 +6,7 @@ This document outlines the core logic for the Spy Golf multiplayer card game. Th
 
 The game logic is divided into three nested levels of abstraction. This ensures that a global event (like a game expiring) can happen without conflicting with low-level logic (like swapping a card).
 
-![Spy Golf FSM Diagram](./docs/FSM.jpg)
+![Spy Golf FSM Diagram](./docs/FSM.png)
 _(Diagram generated via Excalidraw)_
 
 ---
@@ -64,4 +64,3 @@ If a card is discarded, the system checks its rank to see if a "Spy Power" trigg
 > **Note:** There is a **10-second inactivity timer** in the `DUMP_CARD_LOBBY` state. If the player does not act, the turn automatically proceeds to the power check or ends.
 
 ---
-
