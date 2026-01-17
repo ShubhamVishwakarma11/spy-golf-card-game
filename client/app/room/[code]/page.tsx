@@ -11,7 +11,7 @@ import { clsx } from "clsx";
 const socket: Socket = io("http://localhost:8080");
 
 export default function Room({
-  params,
+  params, 
 }: {
   params: Promise<{ code: string }>;
 }) {
