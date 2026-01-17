@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -11,7 +10,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp";
 import { useEffect, useState } from "react";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { io, Socket } from "socket.io-client";
 
@@ -20,6 +19,8 @@ const socket: Socket = io("http://localhost:8080");
 export default function Home() {
   const [username, setUsername] = useState<string>("");
   const [roomCode, setRoomCode] = useState<string>("");
+
+  const router = useRouter();
 
   useEffect(() => {
     (async () => {
@@ -41,14 +42,13 @@ export default function Home() {
       return;
     }
     await localStorage.setItem("spy-golf-username", username);
-    redirect(`/room/${roomCode}`);
+    router.push(`/room/${roomCode}`);
 
     // Logic to join room
-    
   };
 
   return (
-    <div className="bg-zinc-950 h-screen w-screen flex flex-col items-center justify-center gap-12 p-2 md:p-12">
+    <div className="bg-zinc-950 text-zinc-50 h-screen w-screen flex flex-col items-center justify-center gap-12 p-2 md:p-12">
       <div className=" flex flex-col gap-4 justify-center items-center w-full md:max-w-2/3 max-w-[95%]">
         <h1 className="text-5xl font-bold">♤♡♧♢ Spy Golf Card Game</h1>
         <p className="text-xl">
