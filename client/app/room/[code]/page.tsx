@@ -7,24 +7,27 @@ import { io, Socket } from "socket.io-client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { clsx } from "clsx";
+import { useRoom } from "@/hooks/useRoom";
 
 const socket: Socket = io("http://localhost:8080");
 
 export default function Room({
-  params, 
+  params,
 }: {
   params: Promise<{ code: string }>;
 }) {
   const [username, setUsername] = React.useState<string>("");
-  const [isJoiningRoom, setIsJoiningRoom] = React.useState<boolean>(true);
-  const [messages, setMessages] = React.useState<
-    Array<{ username: string; msg: string }>
-  >([]);
-  const [players, setPlayers] = React.useState<
-    Array<{ username: string; status: string }>
-  >([]);
+
   const [inputMessage, setInputMessage] = React.useState<string>("");
   const { code } = React.use(params);
+
+  const {
+    isJoiningRoom,
+    players,
+    messages,
+    handleSendMessage,
+    handleClickReadyBtn,
+  } = useRoom(code, username);
 
   const router = useRouter();
 
@@ -37,103 +40,6 @@ export default function Room({
       } else setUsername(data);
     })();
   }, []);
-
-  useEffect(() => {
-    socket.on("user:joined", (data) => {
-      toast.success(`${data.username} joined the room!`);
-      setPlayers(data.players);
-    });
-  }, []);
-
-  useEffect(() => {
-    socket.on("user:ready", (data) => {
-      toast.success(`${data.username} is ready!`);
-      setPlayers(data.players);
-      if (data.status === "game_active") {
-        toast.success("All players are ready! The game is starting...");
-        router.push(`/room/${code}/game`);
-      }
-    });
-  }, []);
-
-  useEffect(() => {
-    socket.on("user:left", (data) => {
-      toast.info(`${data.username} left the room.`);
-      setPlayers(data.players);
-    });
-  }, []);
-
-  useEffect(() => {
-    socket.on("message:receive", (data) => {
-      setMessages((prev) => [
-        ...prev,
-        { username: data.username, msg: data.msg },
-      ]);
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!username) return;
-    // try connecting to the room
-    const joinRoom = (
-      resolve: { (value: void | PromiseLike<void>): void; (): void },
-      reject: { (reason?: any): void; (arg0: Error): void }
-    ) => {
-      try {
-        console.log("Joining room:", code, "as", username);
-        socket.emit("room:join", { username, code }, (response: any) => {
-          if (response.status === "ok") {
-            console.log("Joined room successfully");
-            resolve();
-            setPlayers(response.data.players);
-            setIsJoiningRoom(false);
-          } else {
-            console.log(response.message);
-            reject(new Error(response.message));
-            setIsJoiningRoom(false);
-            router.replace(`/`);
-          }
-        });
-      } catch (error: any) {
-        console.log(`Error joining room: ${error.message}`);
-      }
-    };
-
-    toast.promise(
-      new Promise<void>((resolve, reject) => {
-        joinRoom(resolve, reject);
-      }),
-      {
-        loading: "Joining room...",
-        success: "Joined room successfully!",
-        error: "Failed to join room.",
-      }
-    );
-  }, [username]);
-
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputMessage) return;
-
-    socket.emit("message:send", { text: inputMessage });
-    setMessages((prev) => [...prev, { username: "You", msg: inputMessage }]);
-    setInputMessage("");
-  };
-
-  const handleClickReadyBtn = () => {
-    socket.emit("user:ready", {}, (response: any) => {
-      if (response.status === "ok") {
-        toast.success("You are ready!");
-        setPlayers(response.data.players);
-        if (response.data.status === "game_active") {
-          toast.success("All players are ready! The game is starting...");
-          router.push(`/room/${code}/game`);
-        }
-      } else {
-        toast.error(response.message);
-      }
-    });
-  };
 
   if (isJoiningRoom) {
     return <div className="">Joining room...</div>;
@@ -187,7 +93,10 @@ export default function Room({
                 />
                 <Button
                   className="bg-blue-500 hover:bg-blue-600 hover: "
-                  onClick={handleSendMessage}
+                  onClick={() => {
+                    handleSendMessage(inputMessage);
+                    setInputMessage("");
+                  }}
                 >
                   Send
                 </Button>
