@@ -1,0 +1,8 @@
+import { TCard } from "./card";
+
+export interface TPlayer {
+  username: string;
+  grid: TCard[][];
+  score: number;
+  status: "ready" | "not ready";
+}
