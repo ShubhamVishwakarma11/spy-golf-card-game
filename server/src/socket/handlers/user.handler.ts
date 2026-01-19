@@ -1,3 +1,6 @@
+import { initializeGameState } from "@/game/helpers/game.ts";
+import { games } from "@/server.ts";
+
 export const handleUserReady = (
   socket: any,
   lobbies: Map<string, any>,
@@ -17,21 +20,30 @@ export const handleUserReady = (
     if (player) {
       player.status = "ready";
 
+      let game = null;
+
       if (lobby.players.every((p: any) => p.status === "ready")) {
+        console.log("players: ", lobby.players);
         lobby.gameStatus = "game_active";
+        initializeGameState(user.code, lobby.players);
+        game = games.get(user.code);
       }
       socket.to(user.code).emit("user:ready", {
         username: user.username,
         players: lobby.players,
         status: lobby.gameStatus,
+        gameState: game || null,
       });
       console.log(`${user.username} is ready in room: ${user.code}`);
+      console.log("Lobby State:", lobby);
+      console.log("Game State:", game);
       callback({
         status: "ok",
         data: {
           players: lobby.players,
           username: user.username,
           status: lobby.gameStatus,
+          gameState: game || null,
         },
       });
     } else {

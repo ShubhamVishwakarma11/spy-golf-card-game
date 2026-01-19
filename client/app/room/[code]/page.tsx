@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { clsx } from "clsx";
 import { useRoom } from "@/hooks/useRoom";
+import { useUsername } from "@/hooks/useUsername";
 
 const socket: Socket = io("http://localhost:8080");
 
@@ -16,7 +17,7 @@ export default function Room({
 }: {
   params: Promise<{ code: string }>;
 }) {
-  const [username, setUsername] = React.useState<string>("");
+  const { username } = useUsername();
 
   const [inputMessage, setInputMessage] = React.useState<string>("");
   const { code } = React.use(params);
@@ -27,19 +28,12 @@ export default function Room({
     messages,
     handleSendMessage,
     handleClickReadyBtn,
+    joinRoom,
   } = useRoom(code, username);
 
-  const router = useRouter();
-
   useEffect(() => {
-    // check for the username
-    (async () => {
-      const data = localStorage.getItem("spy-golf-username");
-      if (!data) {
-        router.replace(`/`);
-      } else setUsername(data);
-    })();
-  }, []);
+    joinRoom(code);
+  }, [code, username]);
 
   if (isJoiningRoom) {
     return <div className="">Joining room...</div>;

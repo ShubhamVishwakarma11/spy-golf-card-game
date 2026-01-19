@@ -4,7 +4,8 @@ import dotenv from "dotenv";
 import { Server } from "socket.io";
 import { createServer } from "http";
 
-import { eventHandlers } from "./socket/handlers/index.handler.js";
+import { eventHandlers } from "@/socket/handlers/index.handler.ts";
+import type { TGameState } from "@shared/types/game.ts";
 
 // Load environment variables
 dotenv.config();
@@ -25,6 +26,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 const lobbies = new Map<string, any>();
+
+export const games = new Map<string, TGameState>();
 
 // Socket.io connection
 io.on("connection", (socket) => {
