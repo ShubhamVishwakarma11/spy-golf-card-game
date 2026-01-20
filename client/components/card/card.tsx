@@ -1,13 +1,16 @@
 import { TCard } from "@/shared/types/card";
 import clsx from "clsx";
 
-export const CardComponent = ({
-  rank,
-  suit,
-}: {
-  rank: TCard["rank"];
-  suit: TCard["suit"];
-}) => {
+export const CardComponent = ({ card }: { card: TCard | null }) => {
+  if (!card) {
+    return (
+      <div className="flex items-center justify-center w-24 h-32 border-2 rounded bg-gray-200">
+        <div className="text-4xl text-gray-400">?</div>
+      </div>
+    );
+  }
+
+  const { suit, rank } = card;
   return (
     <div
       className={clsx(

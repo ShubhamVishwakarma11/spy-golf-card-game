@@ -34,7 +34,7 @@ export const handleJoinRoom = async (
 
   socket.join(code);
 
-  lobby.players.push({ username, status: "online" });
+  lobby.players[username] = { username, status: "online" };
 
   socket.to(code).emit("user:joined", { username, players: lobby.players });
   console.log(`${username} joined room: ${code}`);
@@ -53,9 +53,7 @@ export const handleLeaveRoom = (socket: any, lobbies: Map<string, any>) => {
     const lobby = lobbies.get(user.code);
 
     if (lobby) {
-      lobby.players = lobby.players.filter(
-        (player: any) => player.username !== user.username
-      );
+      delete lobby.players[user.username];
       socket.to(user.code).emit("user:left", {
         players: lobby.players,
         username: user.username,

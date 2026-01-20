@@ -1,8 +1,13 @@
 import { TCard } from "./card";
 
+export type TPlayerGrid = [
+  [TCard | null, TCard | null],
+  [TCard | null, TCard | null]
+];
+
 export interface TPlayer {
   username: string;
-  grid: TCard[][] | null;
+  grid: TPlayerGrid;
   score: number;
   status: "ready" | "not ready";
 }
