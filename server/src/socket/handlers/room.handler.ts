@@ -1,19 +1,9 @@
+import { initializeGameState } from "@/game/helpers/game.ts";
+import { games } from "@/server.ts";
 import { getEmptyGrid } from "@/utils/emptyGrid.ts";
-import type { TLobby } from "@shared/types/lobby.ts";
-
-const initLobby = (lobbies: Map<string, TLobby>, code: string) => {
-  lobbies.set(code, {
-    players: {},
-    gameStatus: "waiting",
-    settings: {},
-  });
-
-  return lobbies.get(code)!;
-};
 
 export const handleJoinRoom = async (
   socket: any,
-  lobbies: Map<string, TLobby>,
   data: { code: string; username: string },
   callback: (response: any) => void
 ) => {
@@ -28,49 +18,51 @@ export const handleJoinRoom = async (
     return;
   }
 
-  let lobby = lobbies.get(code);
-  if (!lobby) {
-    lobby = initLobby(lobbies, code);
+  let game = games.get(code);
+  if (!game) {
+    game = initializeGameState(code);
   }
 
   socket.data.user = { username, code };
 
   socket.join(code);
 
-  lobby.players[username] = {
+  game.players[username] = {
     username,
-    status: "online",
     grid: getEmptyGrid(),
     score: 0,
+    status: "ONLINE",
   };
 
-  socket.to(code).emit("user:joined", { username, players: lobby.players });
+  games.set(code, game);
+
+  socket.to(code).emit("user:joined", { username, players: game.players });
   console.log(`${username} joined room: ${code}`);
 
   callback({
     status: "ok",
-    data: { players: lobby.players },
+    data: { players: game.players },
   });
 };
 
-export const handleLeaveRoom = (socket: any, lobbies: Map<string, TLobby>) => {
+export const handleLeaveRoom = (socket: any) => {
   console.log("User disconnected:", socket.id);
 
   const user = socket.data.user;
   if (user && user.code && user.username) {
-    const lobby = lobbies.get(user.code);
+    const game = games.get(user.code);
 
-    if (lobby) {
-      delete lobby.players[user.username];
+    if (game) {
+      delete game.players[user.username];
       socket.to(user.code).emit("user:left", {
-        players: lobby.players,
+        players: game.players,
         username: user.username,
       });
     }
 
-    if (lobby && Object.keys(lobby.players).length === 0) {
-      lobbies.delete(user.code);
-      console.log(`Lobby ${user.code} deleted due to no players left.`);
+    if (game && Object.keys(game.players).length === 0) {
+      games.delete(user.code);
+      console.log(`Game: ${user.code} deleted due to no players left.`);
     }
   }
 };

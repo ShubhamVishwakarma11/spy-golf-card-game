@@ -6,7 +6,6 @@ import { createServer } from "http";
 
 import { eventHandlers } from "@/socket/handlers/index.handler.ts";
 import type { TGameState } from "@shared/types/game.ts";
-import type { TLobby } from "@shared/types/lobby.ts";
 
 // Load environment variables
 dotenv.config();
@@ -26,15 +25,14 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const lobbies = new Map<string, TLobby>();
-
+// In-memory storage for games
 export const games = new Map<string, TGameState>();
 
 // Socket.io connection
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
-  eventHandlers(socket, lobbies);
+  eventHandlers(socket);
 });
 
 // Health check endpoint

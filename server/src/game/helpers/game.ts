@@ -1,33 +1,25 @@
-import { games } from "@/server.ts";
-import { createDeck, shuffleDeck } from "@/game/helpers/deck.ts";
 import type { TGameState } from "@shared/types/game.ts";
+import { createDeck, shuffleDeck } from "@/game/helpers/deck.ts";
 import { getEmptyGrid } from "@/utils/emptyGrid.ts";
 
-export const initializeGameState: (
-  code: string,
-  players: Record<string, any>
-) => void = (code, players) => {
-  if (!games.has(code)) {
-    const orderedCardDeck = createDeck(); // Assume this function initializes and returns a deck of cards
-    const initGameState: TGameState = {
-      roomId: code,
-      roomStatus: "READY",
-      players: players,
-      gamePhaseState: "DEALING",
-      turnState: {},
-      drawPile: shuffleDeck(orderedCardDeck),
-      discardPile: [],
-      turnOrder: Object.keys(players),
-      currentTurnIndex: 0,
-      gameContext: {
-        mode: "STANDARD",
-        isCaboCalled: -1,
-      },
-    };
-
-    dealCards(initGameState);
-    games.set(code, initGameState);
-  }
+export const initializeGameState: (code: string) => TGameState = (code) => {
+  console.log("Initializing game state for room:", code);
+  const initGameState: TGameState = {
+    roomId: code,
+    roomState: "LOBBY",
+    players: {},
+    gamePhaseState: "GAME_INACTIVE",
+    turnState: {},
+    drawPile: [],
+    discardPile: [],
+    turnOrder: [],
+    currentTurnIndex: 0,
+    gameContext: {
+      mode: "STANDARD",
+      isCaboCalled: -1,
+    },
+  };
+  return initGameState;
 };
 
 const dealCards = (state: TGameState): void => {
@@ -55,4 +47,17 @@ const dealCards = (state: TGameState): void => {
       player.grid[row][col] = card;
     }
   }
+};
+
+export const startGame = (game: TGameState): TGameState => {
+  let newGame: TGameState = {
+    ...game,
+    roomState: "GAME_ACTIVE",
+    gamePhaseState: "DEALING",
+    turnOrder: Object.keys(game.players),
+    currentTurnIndex: 0,
+    drawPile: shuffleDeck(createDeck()),
+  };
+  dealCards(newGame);
+  return newGame;
 };

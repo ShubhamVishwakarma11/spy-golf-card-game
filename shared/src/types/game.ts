@@ -1,15 +1,15 @@
 import { TPlayer } from "./player";
 import { TCard } from "./card";
 
-export type TRoomStatus = "LOBBY" | "READY" | "GAME_ACTIVE" | "GAME_OVER";
+export type TRoomState = "LOBBY" | "READY" | "GAME_ACTIVE" | "GAME_OVER";
 
-export type TGamePhase = "DEALING" | "PLAYING" | "SCORING";
+export type TGamePhase = "DEALING" | "PLAYING" | "SCORING" | "GAME_INACTIVE";
 
 export type TGameMode = "STANDARD" | "KAMIKAZE";
 
 export interface TGameState {
   roomId: string;
-  roomStatus: TRoomStatus;
+  roomState: TRoomState;
 
   gamePhaseState: TGamePhase;
 
@@ -27,4 +27,9 @@ export interface TGameState {
     mode: TGameMode;
     isCaboCalled: number;
   };
+}
+
+export interface TGameAction {
+  type: string;
+  payload?: any;
 }

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { socket } from "@/lib/socket";
 import { toast } from "sonner";
 import { useUsername } from "@/hooks/useUsername";
+import { TGameState } from "@/shared/types/game";
 
 interface RoomContextType {
   isJoiningRoom: boolean;
@@ -89,11 +90,11 @@ export const RoomProvider = ({ children }: { children: React.ReactNode }) => {
     socket.on("user:ready", (data) => {
       toast.success(`${data.username} is ready!`);
       setPlayers(Object.values(data.players));
-      if (data.status === "game_active") {
+      if (data.game.roomState === "GAME_ACTIVE") {
         toast.success("All players are ready! The game is starting...");
 
-        console.log("Received game state:", data.gameState);
-        setGame(data.gameState);
+        console.log("Received game state:", data.game);
+        setGame(data.game);
         router.push(`/room/${currentRoomCode}/game`);
       }
     });
@@ -129,14 +130,15 @@ export const RoomProvider = ({ children }: { children: React.ReactNode }) => {
       {},
       (response: {
         status: string;
-        data?: { status: string; gameState?: any };
+        data: { game: TGameState; username: string; players: any };
         error?: string;
       }) => {
         if (response.status === "ok") {
-          if (response.data?.status === "game_active") {
+          const { game } = response.data;
+          if (game.roomState === "GAME_ACTIVE") {
             toast.success("All players ready! Starting game...");
-            console.log("Game State on ready:", response.data?.gameState);
-            setGame(response.data.gameState || null);
+            console.log("Game State on ready:", game);
+            setGame(game || null);
             router.push(`/room/${currentRoomCode}/game`);
           }
         } else {

@@ -9,5 +9,5 @@ export interface TPlayer {
   username: string;
   grid: TPlayerGrid;
   score: number;
-  status: "ready" | "online";
+  status: "READY" | "ONLINE";
 }

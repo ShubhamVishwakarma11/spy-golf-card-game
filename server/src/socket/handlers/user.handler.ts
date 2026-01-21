@@ -1,9 +1,8 @@
-import { initializeGameState } from "@/game/helpers/game.ts";
 import { games } from "@/server.ts";
+import { startGame } from "@/game/helpers/game.ts";
 
 export const handleUserReady = (
   socket: any,
-  lobbies: Map<string, any>,
   callback: (response: any) => void
 ) => {
   const user = socket.data.user;
@@ -12,44 +11,46 @@ export const handleUserReady = (
     return;
   }
 
-  const lobby = lobbies.get(user.code);
+  let game = games.get(user.code);
 
-  if (lobby) {
-    const player = lobby.players[user.username];
+  if (!game) {
+    callback({ status: "error", message: "Lobby not found" });
+    return;
+  }
 
-    if (player) {
-      player.status = "ready";
+  const players = game.players;
+  const player = players[user.username];
 
-      let game = null;
+  if (player) {
+    player.status = "READY";
 
-      if (Object.values(lobby.players).every((p: any) => p.status === "ready")) {
-        console.log("players: ", lobby.players);
-        lobby.gameStatus = "game_active";
-        initializeGameState(user.code, lobby.players);
-        game = games.get(user.code);
-      }
-      socket.to(user.code).emit("user:ready", {
-        username: user.username,
-        players: lobby.players,
-        status: lobby.gameStatus,
-        gameState: game || null,
-      });
-      console.log(`${user.username} is ready in room: ${user.code}`);
-      console.log("Lobby State:", lobby);
-      console.log("Game State:", game);
-      callback({
-        status: "ok",
-        data: {
-          players: lobby.players,
-          username: user.username,
-          status: lobby.gameStatus,
-          gameState: game || null,
-        },
-      });
-    } else {
-      callback({ status: "error", message: "Player not found in lobby" });
+    // Check if all players are ready
+    const allReady = Object.values(players).every((p) => p.status === "READY");
+
+    console.log(`Player ${user.username} is ready. All ready: ${allReady}`);
+
+    if (allReady) {
+      game = startGame(game);
+      console.log(
+        `All players ready in room ${user.code}. Game started.: \n`,
+        game
+      );
     }
   } else {
-    callback({ status: "error", message: "Lobby not found" });
+    callback({ status: "error", message: "Player not found in lobby" });
+    return;
   }
+
+  games.set(user.code, game);
+
+  socket.to(user.code).emit("user:ready", {
+    username: user.username,
+    players: game.players,
+    game: game,
+  });
+
+  callback({
+    status: "ok",
+    data: { game, players: game.players, username: user.username },
+  });
 };
