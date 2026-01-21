@@ -126,8 +126,8 @@ export const RoomProvider = ({ children }: { children: React.ReactNode }) => {
 
   const handleClickReadyBtn = () => {
     socket.emit(
-      "user:ready",
-      {},
+      "game:action",
+      { type: "PLAYER_READY" },
       (response: {
         status: string;
         data: { game: TGameState; username: string; players: any };

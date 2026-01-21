@@ -6,7 +6,7 @@ import { MasterHSM } from "@/game/hsm/MasterHSM.ts";
 export const handleGameAction = (
   socket: Socket,
   data: TGameAction,
-  callback: (response: { status: string; data: { game: TGameState } }) => void
+  callback: (response: { status: string; data: any }) => void
 ) => {
   const user = socket.data.user;
   const username = user?.username;
@@ -16,16 +16,23 @@ export const handleGameAction = (
 
   if (!user || !username || !roomId || !game) return;
 
-  const newGameState = MasterHSM(game, user, data);
+  console.log(
+    `Received game action from user ${username} in room ${roomId} [${game.roomState}]: `,
+    data
+  );
 
-  games.set(roomId, newGameState);
+  const state = MasterHSM({ game, user, action: data });
 
-  socket.to(roomId).emit("game:update", { game: newGameState });
+  if (state.game) {
+    games.set(roomId, state.game);
+  }
+
+  socket
+    .to(roomId)
+    .emit(state.eventPayload?.name || "game:update", state.eventPayload?.data);
 
   callback({
-    status: "ok",
-    data: {
-      game: newGameState,
-    },
+    status: state.callbackPayload?.status || "ok",
+    data: state.callbackPayload?.data,
   });
 };

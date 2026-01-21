@@ -1,30 +1,32 @@
-import type { TGameState } from "@shared/types/game.ts";
-import type { TGameAction } from "@shared/types/game.ts";
+import type { THSMResponse, THSMParams } from "@shared/types/hsm.ts";
+import { handleUserReadyAction } from "../actions/userReady.ts";
 
-export const LobbyHSM: (
-  game: TGameState,
-  user: {
-    username: string;
-    code: string;
-  },
-  action: TGameAction
-) => TGameState = (game, user, action) => {
+export const LobbyHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
+  game,
+  user,
+  action,
+}) => {
   // HSM Level - 01 : Handles Lobby Related Actions
   switch (game.roomState) {
     case "LOBBY": {
-      return game;
+      switch (action.type) {
+        case "PLAYER_READY": {
+          return handleUserReadyAction({ game, user, action });
+        }
+      }
+      return { game };
     }
     case "READY": {
-      return game;
+      return { game };
     }
     case "GAME_ACTIVE": {
-      return game;
+      return { game };
     }
     case "GAME_OVER": {
-      return game;
+      return { game };
     }
     default: {
-      return game;
+      return { game };
     }
   }
 };
