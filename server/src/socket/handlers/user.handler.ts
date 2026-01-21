@@ -15,14 +15,14 @@ export const handleUserReady = (
   const lobby = lobbies.get(user.code);
 
   if (lobby) {
-    const player = lobby.players.find((p: any) => p.username === user.username);
+    const player = lobby.players[user.username];
 
     if (player) {
       player.status = "ready";
 
       let game = null;
 
-      if (lobby.players.every((p: any) => p.status === "ready")) {
+      if (Object.values(lobby.players).every((p: any) => p.status === "ready")) {
         console.log("players: ", lobby.players);
         lobby.gameStatus = "game_active";
         initializeGameState(user.code, lobby.players);

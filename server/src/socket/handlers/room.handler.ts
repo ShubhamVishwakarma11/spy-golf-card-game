@@ -1,16 +1,19 @@
-const initLobby = (lobbies: Map<string, any>, code: string) => {
+import { getEmptyGrid } from "@/utils/emptyGrid.ts";
+import type { TLobby } from "@shared/types/lobby.ts";
+
+const initLobby = (lobbies: Map<string, TLobby>, code: string) => {
   lobbies.set(code, {
-    players: [],
+    players: {},
     gameStatus: "waiting",
     settings: {},
   });
 
-  return lobbies.get(code);
+  return lobbies.get(code)!;
 };
 
 export const handleJoinRoom = async (
   socket: any,
-  lobbies: Map<string, any>,
+  lobbies: Map<string, TLobby>,
   data: { code: string; username: string },
   callback: (response: any) => void
 ) => {
@@ -34,7 +37,12 @@ export const handleJoinRoom = async (
 
   socket.join(code);
 
-  lobby.players[username] = { username, status: "online" };
+  lobby.players[username] = {
+    username,
+    status: "online",
+    grid: getEmptyGrid(),
+    score: 0,
+  };
 
   socket.to(code).emit("user:joined", { username, players: lobby.players });
   console.log(`${username} joined room: ${code}`);
@@ -45,7 +53,7 @@ export const handleJoinRoom = async (
   });
 };
 
-export const handleLeaveRoom = (socket: any, lobbies: Map<string, any>) => {
+export const handleLeaveRoom = (socket: any, lobbies: Map<string, TLobby>) => {
   console.log("User disconnected:", socket.id);
 
   const user = socket.data.user;
@@ -60,7 +68,7 @@ export const handleLeaveRoom = (socket: any, lobbies: Map<string, any>) => {
       });
     }
 
-    if (lobby && lobby.players.length === 0) {
+    if (lobby && Object.keys(lobby.players).length === 0) {
       lobbies.delete(user.code);
       console.log(`Lobby ${user.code} deleted due to no players left.`);
     }

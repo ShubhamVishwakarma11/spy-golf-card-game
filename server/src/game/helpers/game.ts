@@ -1,30 +1,23 @@
 import { games } from "@/server.ts";
 import { createDeck, shuffleDeck } from "@/game/helpers/deck.ts";
 import type { TGameState } from "@shared/types/game.ts";
-import type { TCard } from "@shared/types/card.ts";
-import type { TPlayer } from "@shared/types/player.ts";
 import { getEmptyGrid } from "@/utils/emptyGrid.ts";
 
-export const initializeGameState: (code: string, players: any[]) => void = (
-  code,
-  players
-) => {
+export const initializeGameState: (
+  code: string,
+  players: Record<string, any>
+) => void = (code, players) => {
   if (!games.has(code)) {
     const orderedCardDeck = createDeck(); // Assume this function initializes and returns a deck of cards
     const initGameState: TGameState = {
       roomId: code,
       roomStatus: "READY",
-      players: players.map((p) => ({
-        username: p.username,
-        grid: getEmptyGrid(),
-        score: 0,
-        status: "ready",
-      })),
+      players: players,
       gamePhaseState: "DEALING",
       turnState: {},
       drawPile: shuffleDeck(orderedCardDeck),
       discardPile: [],
-      turnOrder: players.map((p) => p.username),
+      turnOrder: Object.keys(players),
       currentTurnIndex: 0,
       gameContext: {
         mode: "STANDARD",
@@ -42,7 +35,14 @@ const dealCards = (state: TGameState): void => {
   const deck = state.drawPile;
 
   for (let cardIndex = 0; cardIndex < 4; cardIndex++) {
-    for (let player of players) {
+    for (let playerKey of Object.keys(players)) {
+      const player = players[playerKey];
+      if (!player) {
+        continue;
+      }
+      if (!player.grid) {
+        player.grid = getEmptyGrid();
+      }
       const card = deck.pop();
 
       if (!card) {

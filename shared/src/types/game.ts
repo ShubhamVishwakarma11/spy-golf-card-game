@@ -15,7 +15,7 @@ export interface TGameState {
 
   turnState: any;
 
-  players: TPlayer[];
+  players: Record<string, TPlayer>;
 
   drawPile: TCard[];
   discardPile: TCard[];

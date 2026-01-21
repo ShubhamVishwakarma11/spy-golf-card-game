@@ -50,7 +50,7 @@ export const RoomProvider = ({ children }: { children: React.ReactNode }) => {
           if (response.status === "ok") {
             console.log("Joined room successfully");
             resolve();
-            setPlayers(response.data.players);
+            setPlayers(Object.values(response.data.players));
             setIsJoiningRoom(false);
           } else {
             console.log(response.message);
@@ -83,12 +83,12 @@ export const RoomProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     socket.on("user:joined", (data) => {
       toast.success(`${data.username} joined the room!`);
-      setPlayers(data.players);
+      setPlayers(Object.values(data.players));
     });
 
     socket.on("user:ready", (data) => {
       toast.success(`${data.username} is ready!`);
-      setPlayers(data.players);
+      setPlayers(Object.values(data.players));
       if (data.status === "game_active") {
         toast.success("All players are ready! The game is starting...");
 
@@ -100,7 +100,7 @@ export const RoomProvider = ({ children }: { children: React.ReactNode }) => {
 
     socket.on("user:left", (data) => {
       toast.success(`${data.username} left the room.`);
-      setPlayers(data.players);
+      setPlayers(Object.values(data.players));
     });
 
     socket.on("message:receive", (data) => {

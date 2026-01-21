@@ -14,15 +14,13 @@ export default function Page() {
       {<p>Draw Pile has {game?.drawPile.length} cards.</p>}
 
       <div className="flex flex-col gap-2">
-        {game?.players
-          .find((p) => p.username === username)
-          ?.grid.map((row, rowIndex) => (
-            <div key={rowIndex} className="flex gap-2">
-              {row.map((card, colIndex) => (
-                <CardComponent key={colIndex} card={card} />
-              ))}
-            </div>
-          ))}
+        {game?.players[username]?.grid.map((row, rowIndex) => (
+          <div key={rowIndex} className="flex gap-2">
+            {row.map((card, colIndex) => (
+              <CardComponent key={colIndex} card={card} />
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );
