@@ -8,6 +8,7 @@ export type TPlayerGrid = [
 export interface TPlayer {
   username: string;
   grid: TPlayerGrid;
+  card_in_hand: TCard | null;
   score: number;
   status: "READY" | "ONLINE";
 }

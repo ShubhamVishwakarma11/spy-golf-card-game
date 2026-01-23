@@ -1,11 +1,23 @@
 "use client";
 
-import { createContext, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 
 import { TGameState } from "@/shared/types/game";
+import { socket } from "@/lib/socket";
+import { toast } from "sonner";
 
 interface GameContextType {
   game: TGameState | null;
+  handleDrawCard: () => void;
+  handleDiscardDrawnCard: () => void;
+  handleDiscardGridCard: (row: number, col: number) => void;
+  handleDumpSelfCard: (target: { row: number; col: number }) => void;
+  handleDumpOpponentCard: (target: {
+    row: number;
+    col: number;
+    username: string;
+  }) => void;
+  handleGiveawayCard: (target: { row: number; col: number }) => void;
   setGame: (game: TGameState | null) => void;
 }
 
@@ -14,8 +26,145 @@ export const GameContext = createContext<GameContextType | null>(null);
 export const GameProvider = ({ children }: { children: React.ReactNode }) => {
   const [game, setGame] = useState<TGameState | null>(null);
 
+  // Event Listeners
+  useEffect(() => {
+    socket.on("game:update", (data) => {
+      console.log("Received game update:", data.game);
+      setGame(data.game);
+    });
+
+    socket.on("game:card_drawn", (data) => {
+      toast.success(`${data.username} drew a card.`);
+    });
+
+    socket.on("game:card_discarded", (data) => {
+      toast.success(`${data.username} discarded a card.`);
+      setGame(data.game);
+      console.log("Updated game state after discard:", data.game);
+    });
+
+    return () => {
+      socket.off("game:update");
+      socket.off("game:card_drawn");
+    };
+  }, []);
+
+  const handleDrawCard = () => {
+    socket.emit(
+      "game:action",
+      { type: "DRAW_CARD" },
+      (response: { status: string; data: any }) => {
+        if (response.status === "ok") {
+          console.log("Card drawn successfully", response.data.card);
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
+  const handleDiscardDrawnCard = () => {
+    socket.emit(
+      "game:action",
+      { type: "DISCARD_DRAWN_CARD" },
+      (response: { status: string; data: any }) => {
+        if (response.status === "ok") {
+          console.log("Card discarded successfully", response.data.card);
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
+  const handleDiscardGridCard = (row: number, col: number) => {
+    socket.emit(
+      "game:action",
+      { type: "DISCARD_GRID_CARD", payload: { row, col } },
+      (response: { status: string; data: any }) => {
+        if (response.status === "ok") {
+          console.log("Grid card discarded successfully", response.data.card);
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
+  const handleDumpSelfCard = (target: { row: number; col: number }) => {
+    socket.emit(
+      "game:action",
+      {
+        type: "DUMP_SELF_CARD",
+        payload: target,
+      },
+      (response: { status: string; data: any }) => {
+        if (response.status === "ok") {
+          console.log("Card dumped successfully", response.data.card);
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
+  const handleDumpOpponentCard = (target: {
+    row: number;
+    col: number;
+    username: string;
+  }) => {
+    socket.emit(
+      "game:action",
+      {
+        type: "DUMP_OPPONENT_CARD",
+        payload: target,
+      },
+      (response: { status: string; data: any }) => {
+        if (response.status === "ok") {
+          console.log(
+            "Opponent's card dumped successfully",
+            response.data.card
+          );
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
+  const handleGiveawayCard = ({ row, col }: { row: number; col: number }) => {
+    socket.emit(
+      "game:action",
+      { type: "GIVEAWAY_CARD", payload: { row, col } },
+      (response: { status: string; data: any }) => {
+        if (response.status === "ok") {
+          console.log("Card given away successfully", response.data.card);
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
   return (
-    <GameContext.Provider value={{ game, setGame }}>
+    <GameContext.Provider
+      value={{
+        game,
+        handleDrawCard,
+        handleDiscardDrawnCard,
+        handleDiscardGridCard,
+        handleDumpSelfCard,
+        handleDumpOpponentCard,
+        handleGiveawayCard,
+        setGame,
+      }}
+    >
       {children}
     </GameContext.Provider>
   );

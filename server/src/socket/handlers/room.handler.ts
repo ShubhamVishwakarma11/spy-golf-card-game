@@ -31,6 +31,7 @@ export const handleJoinRoom = async (
     username,
     grid: getEmptyGrid(),
     score: 0,
+    card_in_hand: null,
     status: "ONLINE",
   };
 

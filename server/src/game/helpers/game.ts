@@ -1,6 +1,7 @@
 import type { TGameState } from "@shared/types/game.ts";
 import { createDeck, shuffleDeck } from "@/game/helpers/deck.ts";
 import { getEmptyGrid } from "@/utils/emptyGrid.ts";
+import { games, io } from "@/server.ts";
 
 export const initializeGameState: (code: string) => TGameState = (code) => {
   console.log("Initializing game state for room:", code);
@@ -60,4 +61,43 @@ export const startGame = (game: TGameState): TGameState => {
   };
   dealCards(newGame);
   return newGame;
+};
+
+export const endCardMemorizationPhase = (game: TGameState): void => {
+  console.log(`Ending memorization phase for room ${game.roomId}`);
+
+  const newGame: TGameState = {
+    ...game,
+    gamePhaseState: "PLAYING",
+    turnState: { state: "WAITING_FOR_PLAY" },
+  };
+  io.to(game.roomId).emit("game:update", {
+    game: newGame,
+  });
+  games.set(game.roomId, newGame);
+};
+
+export const transitionToCheckDiscardedCardPowerTurnState = (
+  roomId: string
+) => {
+  const game = games.get(roomId);
+
+  if (!game) {
+    io.to(roomId).emit("game:update", {
+      status: "error",
+      data: { message: "Game not found" },
+    });
+    return;
+  }
+
+  if (
+    game.turnState.state === "DUMP_CARD_LOBBY" ||
+    game.turnState.state === "PLAYER_DUMP_SELF_CARD"
+  ) {
+    game.turnState = { state: "CHECK_DISCARDED_CARD_POWER" };
+    io.to(roomId).emit("game:update", {
+      game,
+    });
+    games.set(roomId, game);
+  }
 };

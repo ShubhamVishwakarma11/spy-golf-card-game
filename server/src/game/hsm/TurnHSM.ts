@@ -1,16 +1,524 @@
-import type { TGameState } from "@shared/types/game.ts";
-import type { TGameAction } from "@shared/types/game.ts";
+import type { THSMParams, THSMResponse } from "@shared/types/hsm.ts";
+import { transitionToCheckDiscardedCardPowerTurnState } from "../helpers/game.ts";
 
-export const TurnHSM: (
-  game: TGameState,
-  user: {
-    username: string;
-    code: string;
-  },
-  action: TGameAction
-) => TGameState = (game, user, action) => {
-  // HSM Level - 02 : Handles Game Phase Related Actions
-  switch (game.turnState) {
+export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
+  game,
+  user,
+  action,
+}) => {
+  const player = game.players[user!.username];
+  if (!player) {
+    return {
+      callbackPayload: {
+        status: "error",
+        data: { message: "Player not found in game" },
+      },
+    };
   }
-  return game;
+
+  console.log(
+    `TurnHSM: Handling action ${action.type} for player ${
+      user!.username
+    } in room ${user!.code}: Turn State - ${game.turnState.state}`
+  );
+
+  // HSM Level - 03 : Handles Turns Related Actions
+  switch (game.turnState.state) {
+    case "WAITING_FOR_PLAY": {
+      switch (action.type) {
+        case "DRAW_CARD": {
+          if (user!.username !== game.turnOrder[game.currentTurnIndex]) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Not your turn to draw a card" },
+              },
+            };
+          }
+          // Handle play card action
+          const card = game.drawPile.pop();
+
+          if (!card) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No cards left in draw pile" },
+              },
+            };
+          }
+
+          // Add card to player's card_in_hand
+          const player = game.players[user!.username];
+
+          if (!player) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Player not found in game" },
+              },
+            };
+          }
+
+          game.players[user!.username] = {
+            ...player,
+            card_in_hand: card,
+          };
+
+          game.turnState = { state: "CARD_DRAWN" };
+
+          console.log(
+            `Player ${user!.username} drew a card in room ${user!.code}: `,
+            card
+          );
+
+          return {
+            game,
+            eventPayload: {
+              name: "game:card_drawn",
+              data: {
+                username: user!.username,
+                card,
+                game,
+              },
+            },
+            callbackPayload: {
+              status: "ok",
+              data: { message: "Card drawn successfully", card, game },
+            },
+          };
+        }
+        default: {
+          return {
+            callbackPayload: {
+              status: "error",
+              data: {
+                message: `Invalid action ${action.type} in WAITING_FOR_PLAY state`,
+              },
+            },
+          };
+        }
+      }
+    }
+
+    case "CARD_DRAWN": {
+      switch (action.type) {
+        case "DISCARD_DRAWN_CARD": {
+          const player = game.players[user!.username];
+
+          if (user.username !== game.turnOrder[game.currentTurnIndex]) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Not your turn to discard a card" },
+              },
+            };
+          }
+
+          if (!player || !player.card_in_hand) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card in hand to discard" },
+              },
+            };
+          }
+
+          // Add card to discard pile
+          game.discardPile.push(player.card_in_hand);
+
+          // Remove card from player's card_in_hand
+          game.players[user!.username] = {
+            ...player,
+            card_in_hand: null,
+          };
+
+          game.turnState = { state: "DUMP_CARD_LOBBY" };
+
+          setTimeout(() => {
+            transitionToCheckDiscardedCardPowerTurnState(user!.code);
+          }, 10000);
+
+          return {
+            game,
+            eventPayload: {
+              name: "game:card_discarded",
+              data: {
+                game,
+                username: user!.username,
+              },
+            },
+            callbackPayload: {
+              status: "ok",
+              data: { message: "Card discarded successfully", game },
+            },
+          };
+        }
+
+        case "DISCARD_GRID_CARD": {
+          const player = game.players[user!.username];
+
+          if (user.username !== game.turnOrder[game.currentTurnIndex]) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Not your turn to discard a card" },
+              },
+            };
+          }
+
+          if (!player || !player.card_in_hand) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card in hand to discard" },
+              },
+            };
+          }
+
+          const { row, col }: { row: 0 | 1; col: 0 | 1 } = action.payload;
+
+          if (row < 0 || row > 1 || col < 0 || col > 1) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Invalid grid position" },
+              },
+            };
+          }
+
+          const card = player.grid[row]?.[col];
+
+          if (!card) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card at specified grid position" },
+              },
+            };
+          }
+
+          if (!player.card_in_hand) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card in hand to place on grid" },
+              },
+            };
+          }
+
+          // Place the discarded grid card into the discard pile
+          game.discardPile.push(card);
+
+          // Place the card from hand into the grid
+          player.grid[row][col] = player.card_in_hand;
+          player.card_in_hand = null;
+
+          game.turnState = { state: "DUMP_CARD_LOBBY" };
+
+          setTimeout(() => {
+            transitionToCheckDiscardedCardPowerTurnState(user!.code);
+          }, 10000);
+
+          return {
+            game,
+            callbackPayload: {
+              status: "ok",
+              data: {
+                message: "Grid card discarded and replaced successfully",
+                game,
+              },
+            },
+            eventPayload: {
+              name: "game:card_discarded",
+              data: {
+                game,
+                username: user!.username,
+              },
+            },
+          };
+        }
+
+        default: {
+          return {
+            callbackPayload: {
+              status: "error",
+              data: {
+                message: `Invalid action ${action.type} in CARD_DRAWN state`,
+              },
+            },
+          };
+        }
+      }
+    }
+
+    case "DUMP_CARD_LOBBY": {
+      switch (action.type) {
+        case "DUMP_SELF_CARD": {
+          const player = game.players[user!.username];
+
+          if (!player) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Player not found" },
+              },
+            };
+          }
+
+          const { row, col }: { row: 0 | 1; col: 0 | 1 } = action.payload;
+
+          if (row < 0 || row > 1 || col < 0 || col > 1) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Invalid grid position" },
+              },
+            };
+          }
+
+          const card = player.grid[row]?.[col];
+
+          const discardedCard = game.discardPile[game.discardPile.length - 1];
+
+          if (!card) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card at specified grid position" },
+              },
+            };
+          }
+
+          if (!discardedCard) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card in discard pile to compare" },
+              },
+            };
+          }
+
+          if (discardedCard.rank !== card.rank) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Card ranks do not match" },
+              },
+            };
+          }
+
+          game.discardPile.push(card);
+
+          player.grid[row][col] = null;
+
+          // game.turnState = { state: "PLAYER_DUMP_SELF_CARD" };
+
+          return {
+            game,
+            callbackPayload: {
+              status: "ok",
+              data: {
+                message: "Self card dumped successfully",
+              },
+            },
+          };
+        }
+
+        case "DUMP_OPPONENT_CARD": {
+          const player = game.players[user!.username];
+
+          if (!player) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Player not found" },
+              },
+            };
+          }
+
+          const target: { username: string; row: 0 | 1; col: 0 | 1 } =
+            action.payload;
+          const { row, col } = target;
+
+          const targetPlayer = game.players[target.username];
+
+          if (!targetPlayer) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Target player not found" },
+              },
+            };
+          }
+
+          if (row < 0 || row > 1 || col < 0 || col > 1) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Invalid grid position" },
+              },
+            };
+          }
+
+          const card = targetPlayer.grid[row]?.[col];
+          const discardedCard = game.discardPile[game.discardPile.length - 1];
+
+          if (!card) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card at specified grid position" },
+              },
+            };
+          }
+
+          if (!discardedCard) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card in discard pile to compare" },
+              },
+            };
+          }
+
+          if (discardedCard.rank !== card.rank) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Card ranks do not match" },
+              },
+            };
+          }
+
+          game.discardPile.push(card);
+          targetPlayer.grid[row][col] = null;
+
+          game.turnState = {
+            state: "AWAITING_GIVEAWAY_CARD",
+            target,
+            source: user!.username,
+          };
+
+          return {
+            game,
+            eventPayload: {
+              name: "game:card_discarded",
+              data: {
+                game,
+                username: user!.username,
+              },
+            },
+            callbackPayload: {
+              status: "ok",
+              data: {
+                message: "Opponent card dumped successfully",
+                game,
+              },
+            },
+          };
+        }
+
+        default: {
+          return {
+            callbackPayload: {
+              status: "error",
+              data: {
+                message: `Invalid action ${action.type} in DUMP_CARD_LOBBY state`,
+              },
+            },
+          };
+        }
+      }
+    }
+
+    case "AWAITING_GIVEAWAY_CARD": {
+      switch (action.type) {
+        case "GIVEAWAY_CARD": {
+          const player = game.players[user!.username];
+
+          if (!player) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Player not found" },
+              },
+            };
+          }
+
+          const { row, col }: { row: 0 | 1; col: 0 | 1 } = action.payload;
+
+          if (row < 0 || row > 1 || col < 0 || col > 1) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Invalid grid position" },
+              },
+            };
+          }
+
+          if (player.grid[row][col] === null) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Grid position is empty" },
+              },
+            };
+          }
+
+          const target = game.turnState.target;
+          const targetRow: 0 | 1 = target.row;
+          const targetCol: 0 | 1 = target.col;
+          const targetPlayer = game.players[target.username];
+
+          if (!targetPlayer) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Target player not found" },
+              },
+            };
+          }
+
+          targetPlayer.grid[targetRow][targetCol] = player.grid[row][col];
+          player.grid[row][col] = null;
+
+          game.turnState = {
+            state: "CHECK_DISCARDED_CARD_POWER",
+          };
+
+          return {
+            game,
+            eventPayload: {
+              name: "game:update",
+              data: {
+                game,
+                fromUsername: user!.username,
+                toUsername: target.username,
+              },
+            },
+            callbackPayload: {
+              status: "ok",
+              data: {
+                message: "Card given away to empty slot successfully",
+                game,
+              },
+            },
+          };
+        }
+
+        default: {
+          return {
+            callbackPayload: {
+              status: "error",
+              data: {
+                message: `Invalid action ${action.type} in PLAYER_DUMP_OPPONENT_CARD state`,
+              },
+            },
+          };
+        }
+      }
+    }
+  }
+
+  return { game };
 };

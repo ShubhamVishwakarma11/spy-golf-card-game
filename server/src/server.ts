@@ -14,7 +14,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env["PORT"] || 8080;
 const server = createServer(app);
-const io = new Server(server, {
+export const io = new Server(server, {
   cors: {
     origin: ["http://localhost:3000"],
   },

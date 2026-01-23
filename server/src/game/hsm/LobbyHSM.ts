@@ -1,5 +1,6 @@
 import type { THSMResponse, THSMParams } from "@shared/types/hsm.ts";
 import { handleUserReadyAction } from "../actions/userReady.ts";
+import { GameHSM } from "./GameHSM.ts";
 
 export const LobbyHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
   game,
@@ -20,7 +21,7 @@ export const LobbyHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
       return { game };
     }
     case "GAME_ACTIVE": {
-      return { game };
+      return GameHSM({ game, user, action });
     }
     case "GAME_OVER": {
       return { game };

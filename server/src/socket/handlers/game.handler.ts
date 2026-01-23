@@ -29,7 +29,7 @@ export const handleGameAction = (
 
   socket
     .to(roomId)
-    .emit(state.eventPayload?.name || "game:update", state.eventPayload?.data);
+    .emit(state.eventPayload?.name || "game:unknown", state.eventPayload?.data);
 
   callback({
     status: state.callbackPayload?.status || "ok",

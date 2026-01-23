@@ -1,5 +1,5 @@
 import type { THSMParams, THSMResponse } from "@shared/types/hsm.ts";
-import { startGame } from "../helpers/game.ts";
+import { endCardMemorizationPhase, startGame } from "../helpers/game.ts";
 
 export const handleUserReadyAction: ({
   game,
@@ -47,6 +47,10 @@ export const handleUserReadyAction: ({
         `All players ready in room ${user.code}. Game started.: \n`,
         game
       );
+      // set a timeout of 10 seconds to allow players to see the cards
+      setTimeout(() => {
+        endCardMemorizationPhase(game);
+      }, 10000);
     }
   } else {
     // callback({ status: "error", message: "Player not found in lobby" });
