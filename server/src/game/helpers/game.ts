@@ -2,6 +2,7 @@ import type { TGameState } from "@shared/types/game.ts";
 import { createDeck, shuffleDeck } from "@/game/helpers/deck.ts";
 import { getEmptyGrid } from "@/utils/emptyGrid.ts";
 import { games, io } from "@/server.ts";
+import type { TCard } from "@shared/types/card.ts";
 
 export const initializeGameState: (code: string) => TGameState = (code) => {
   console.log("Initializing game state for room:", code);
@@ -95,9 +96,91 @@ export const transitionToCheckDiscardedCardPowerTurnState = (
     game.turnState.state === "PLAYER_DUMP_SELF_CARD"
   ) {
     game.turnState = { state: "CHECK_DISCARDED_CARD_POWER" };
+
+    checkPowerAndTransitionTurnState(game);
+    games.set(roomId, game);
     io.to(roomId).emit("game:update", {
       game,
     });
-    games.set(roomId, game);
   }
 };
+
+export const checkPowerAndTransitionTurnState = (game: TGameState) => {
+  const roomId = game.roomId;
+
+  if (!game) {
+    io.to(roomId).emit("game:update", {
+      status: "error",
+      data: { message: "Game not found" },
+    });
+    return;
+  }
+
+  if (game.turnState.state === "CHECK_DISCARDED_CARD_POWER") {
+    const card = game.discardPile[game.discardPile.length - 1];
+
+    if (!card) {
+      io.to(roomId).emit("game:update", {
+        status: "error",
+        data: { message: "No card in discard pile" },
+      });
+      return;
+    }
+
+    if (getCardPower(card) === "NO_POWER") {
+      turnToNextPlayer(game);
+    } else if (getCardPower(card) === "PEEK") {
+      game.turnState = { state: "AWAITING_PEEK_TARGET" };
+    } else if (getCardPower(card) === "SPY") {
+      game.turnState = { state: "AWAITING_SPY_TARGET" };
+    } else if (getCardPower(card) === "SWAP") {
+      game.turnState = { state: "AWAITING_SWAP_TARGET" };
+    }
+  }
+  games.set(roomId, game);
+};
+
+export const getCardPower = (
+  card: TCard
+): "NO_POWER" | "PEEK" | "SPY" | "SWAP" => {
+  switch (card.rank) {
+    case "A":
+      return "NO_POWER";
+    case "2":
+      return "NO_POWER";
+    case "3":
+      return "NO_POWER";
+    case "4":
+      return "NO_POWER";
+    case "5":
+      return "NO_POWER";
+    case "6":
+      return "NO_POWER";
+    case "7":
+      return "PEEK";
+    case "8":
+      return "PEEK";
+    case "9":
+      return "SPY";
+    case "10":
+      return "SPY";
+    case "J":
+      return "SWAP";
+    case "Q":
+      return "SWAP";
+    case "K":
+      return "NO_POWER";
+  }
+};
+
+export const turnToNextPlayer = (game: TGameState): void => {
+  game.currentTurnIndex = (game.currentTurnIndex + 1) % game.turnOrder.length;
+
+  game.turnState = { state: "WAITING_FOR_PLAY" };
+};
+
+export const endCardPowerPhase = (game: TGameState): void => {
+  turnToNextPlayer(game);
+};
+
+export const endGame = (game: TGameState): void => {};

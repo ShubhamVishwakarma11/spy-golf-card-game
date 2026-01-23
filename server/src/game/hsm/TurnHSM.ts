@@ -1,5 +1,8 @@
 import type { THSMParams, THSMResponse } from "@shared/types/hsm.ts";
-import { transitionToCheckDiscardedCardPowerTurnState } from "../helpers/game.ts";
+import {
+  checkPowerAndTransitionTurnState,
+  transitionToCheckDiscardedCardPowerTurnState,
+} from "../helpers/game.ts";
 
 export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
   game,
@@ -486,6 +489,8 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
             state: "CHECK_DISCARDED_CARD_POWER",
           };
 
+          checkPowerAndTransitionTurnState(game);
+
           return {
             game,
             eventPayload: {
@@ -514,6 +519,52 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
                 message: `Invalid action ${action.type} in PLAYER_DUMP_OPPONENT_CARD state`,
               },
             },
+          };
+        }
+      }
+    }
+
+    case "AWAITING_PEEK_TARGET": {
+      switch (action.type) {
+        case "PEEK_CARD_POWER": {
+          const player = game.players[user!.username];
+
+          if (!player) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Player not found" },
+              },
+            };
+          }
+
+          const { row, col }: { row: 0 | 1; col: 0 | 1 } = action.payload;
+
+          if (row < 0 || row > 1 || col < 0 || col > 1) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Invalid grid position" },
+              },
+            };
+          }
+
+          const card = player.grid[row]?.[col];
+
+          if (!card) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card at specified grid position" },
+              },
+            };
+          }
+
+          player.card_in_hand = card;
+          player.grid[row][col] = null;
+
+          game.turnState = {
+            state: "POWER_USAGE_IN_PROGRESS",
           };
         }
       }
