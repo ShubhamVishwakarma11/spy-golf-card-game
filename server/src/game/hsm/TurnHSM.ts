@@ -92,6 +92,44 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
             },
           };
         }
+
+        case "CALL_CABO": {
+          const player = game.players[user!.username];
+          if (!player) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Player not found" },
+              },
+            };
+          }
+
+          if (user!.username !== game.turnOrder[game.currentTurnIndex]) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Not your turn" },
+              },
+            };
+          }
+
+          game.gameContext.isCaboCalled = game.currentTurnIndex;
+
+          turnToNextPlayer(game);
+
+          return {
+            game,
+            callbackPayload: {
+              status: "ok",
+              data: { message: "Cabo called successfully", game },
+            },
+            eventPayload: {
+              name: "game:update",
+              data: { game, username: user!.username },
+            },
+          };
+        }
+
         default: {
           return {
             callbackPayload: {
@@ -333,6 +371,14 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
               status: "ok",
               data: {
                 message: "Self card dumped successfully",
+                game,
+              },
+            },
+            eventPayload: {
+              name: "game:update",
+              data: {
+                game,
+                username: user!.username,
               },
             },
           };

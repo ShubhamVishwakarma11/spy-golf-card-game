@@ -18,6 +18,8 @@ export default function Page() {
     handleSpyCardPower,
     handlePeekCardPower,
     handleSwapCardPower,
+    handleCallCabo,
+    handleEndGame,
   } = useGame();
   const { username } = useUsername();
   const [selectedSwapCard, setSelectedSwapCard] = useState<{ row: number; col: number } | null>(null);
@@ -28,6 +30,8 @@ export default function Page() {
       setSelectedSwapCard(null);
     }
   }, [game?.turnState.state]);
+
+  
 
     
 
@@ -58,6 +62,17 @@ export default function Page() {
               {game?.turnOrder[game?.currentTurnIndex]}
             </span>
           </p>
+          <p> Is CABO called? 
+          <span className="font-semibold"> {game?.gameContext.isCaboCalled !== -1 ? "YES" : "NO"}</span></p>
+
+          {game?.gamePhaseState === "SCORING" && (
+            <div>
+              <h1>Scores</h1>
+              <p>The game is over.</p>
+              <Button onClick={handleEndGame}>End Game</Button>
+              
+            </div>
+          )}
         </div>
 
         {/* OTHER PLAYERS INFO */}
@@ -122,7 +137,7 @@ export default function Page() {
                     </div>
                   ))}
 
-                  {playerKey}
+                  {playerKey} {game?.gamePhaseState === "SCORING" ? `Score: ${game?.players[playerKey]?.score}` : ""}
                 </div>
               );
             })}
@@ -130,7 +145,7 @@ export default function Page() {
         </div>
 
         <div className="flex gap-2">
-          <div className="">
+          <div className="flex flex-col gap-2">
             <p> Draw Pile : {game?.drawPile.length}</p>
             <Button
               onClick={handleDrawCard}
@@ -138,6 +153,7 @@ export default function Page() {
             >
               Draw Card
             </Button>
+            <Button className="px-4 py-2 w-18 h-12 bg-blue-500 hover:bg-blue-600 hover:cursor-pointer text-white rounded" onClick={handleCallCabo}> Call Cabo</Button>
           </div>
 
           <div className="">
@@ -243,7 +259,7 @@ export default function Page() {
               </div>
             )}
           </div>
-          <p>{username}</p>
+          <p>{username} {game?.gamePhaseState === "SCORING" ? `Score: ${game?.players[username]?.score}` : ""}</p>
         </div>
       </div>
     </div>

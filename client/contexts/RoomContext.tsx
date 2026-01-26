@@ -129,16 +129,21 @@ export const RoomProvider = ({ children }: { children: React.ReactNode }) => {
       "game:action",
       { type: "PLAYER_READY" },
       (response: {
+
         status: string;
         data: { game: TGameState; username: string; players: any };
         error?: string;
       }) => {
         if (response.status === "ok") {
           const { game } = response.data;
+
+          console.log("‼️‼️‼️ Game State on clicking ready button:", game);
+          setPlayers(Object.values(game.players));
+          toast.success(`You are ready!`);
+          setGame(game);
           if (game.roomState === "GAME_ACTIVE") {
             toast.success("All players ready! Starting game...");
             console.log("Game State on ready:", game);
-            setGame(game || null);
             router.push(`/room/${currentRoomCode}/game`);
           }
         } else {

@@ -5,6 +5,7 @@ import { games, io } from "@/server.ts";
 import type { TCard } from "@shared/types/card.ts";
 import type { TPlayer } from "@shared/types/player.ts";
 
+
 export const initializeGameState: (code: string) => TGameState = (code) => {
   console.log("Initializing game state for room:", code);
   const initGameState: TGameState = {
@@ -191,6 +192,11 @@ export const getCardPower = (
 export const turnToNextPlayer = (game: TGameState): void => {
   game.currentTurnIndex = (game.currentTurnIndex + 1) % game.turnOrder.length;
 
+  if (game.gameContext.isCaboCalled === game.currentTurnIndex) {
+    calculateScores(game);
+    return;
+  }
+
   game.turnState = { state: "WAITING_FOR_PLAY" };
 };
 
@@ -216,4 +222,49 @@ export const endPeeknSpyCardPowerPhase = (game: TGameState): void => {
   });
 };
 
-export const endGame = (game: TGameState): void => {};
+export const calculateScores = (game: TGameState): void => {
+  game.gamePhaseState = "SCORING";
+    game.turnState = { state: "SCORING" };
+
+    for (const player of Object.values(game.players)) {
+      if (!player) {
+        continue;
+      }
+      const username = player.username;
+      game.players[username] = {
+        ...player,
+        score: player.grid.reduce((acc, row) => acc + row.reduce((acc, card) => acc + (card ? card.value : 0), 0), 0),
+        grid: player.grid.map((row) => row.map((card) => (card ? { ...card, face: "UP" } : null) )),
+      } as TPlayer;
+    }
+    games.set(game.roomId, game);
+    io.to(game.roomId).emit("game:update", {
+      game,
+    });
+}
+
+export const endGame = (game: TGameState): void => {
+  game.gamePhaseState = "GAME_INACTIVE";
+  game.turnState = { state: "GAME_INACTIVE" };
+  game.roomState = "LOBBY";
+  game.gameContext.isCaboCalled = -1;
+  game.drawPile = [];
+  game.discardPile = [];
+
+  // reset all players to empty grid
+  for (const player of Object.values(game.players)) {
+    if (!player) {
+      continue;
+    }
+    const username = player.username;
+    game.players[username] = {
+      ...player,
+      grid: getEmptyGrid(),
+    } as TPlayer;
+  }
+
+  games.set(game.roomId, game);
+  io.to(game.roomId).emit("game:game_end", {
+    game,
+  });
+};

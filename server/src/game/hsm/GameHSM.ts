@@ -1,5 +1,6 @@
 import type { THSMParams, THSMResponse } from "@shared/types/hsm.ts";
 import { TurnHSM } from "./TurnHSM.ts";
+import { endGame } from "../helpers/game.ts";
 
 export const GameHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
   game,
@@ -29,7 +30,39 @@ export const GameHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
       return TurnHSM({ game, user, action });
     }
     case "SCORING": {
+      switch (action.type) {
+        case "END_GAME": {
+          endGame(game);
+          return {
+            callbackPayload: {
+              status: "ok",
+              data: { message: "Game ended successfully", game },
+            },
+            eventPayload: {
+              name: "game:game_end",
+              data: { game },
+            },
+          };
+        }
+        default: {
+          return { game,
+            callbackPayload: {
+              status: "error",
+              data: { message: "Invalid action in SCORING state" },
+            },
+            
+           };
+        }
+      }
+    }
+    default: {
+      return { game,
+        callbackPayload: {
+          status: "error",
+          data: { message: "Invalid game phase state" },
+        },
+        
+      }; 
     }
   }
-  return { game };
 };

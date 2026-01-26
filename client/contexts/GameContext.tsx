@@ -5,6 +5,7 @@ import { createContext, useEffect, useState } from "react";
 import { TGameState } from "@/shared/types/game";
 import { socket } from "@/lib/socket";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 interface GameContextType {
   game: TGameState | null;
@@ -21,6 +22,8 @@ interface GameContextType {
   handlePeekCardPower: (row: number, col: number) => void;
   handleSpyCardPower: (target: { row: number; col: number; username: string }) => void;
   handleSwapCardPower: (self: { row: number; col: number }, target: { row: number; col: number; username: string }) => void;
+  handleCallCabo: () => void;
+  handleEndGame: () => void;
   setGame: (game: TGameState | null) => void;
 }
 
@@ -28,6 +31,7 @@ export const GameContext = createContext<GameContextType | null>(null);
 
 export const GameProvider = ({ children }: { children: React.ReactNode }) => {
   const [game, setGame] = useState<TGameState | null>(null);
+  const router = useRouter();
 
   // Event Listeners
   useEffect(() => {
@@ -44,6 +48,13 @@ export const GameProvider = ({ children }: { children: React.ReactNode }) => {
       toast.success(`${data.username} discarded a card.`);
       setGame(data.game);
       console.log("Updated game state after discard:", data.game);
+    });
+
+    socket.on("game:game_end", (data) => {
+      toast.success("The game has ended.");
+      setGame(data.game);
+      router.push(`/room/${game?.roomId}`);
+      console.log("Updated game state after game end:", data.game);
     });
 
     return () => {
@@ -200,6 +211,36 @@ export const GameProvider = ({ children }: { children: React.ReactNode }) => {
     );
   };
 
+  const handleCallCabo = () => {
+    socket.emit(
+      "game:action",
+      { type: "CALL_CABO" },
+      (response: { status: string; data: any }) => {
+        if (response.status === "ok") {
+          console.log("Cabo called successfully");
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
+  const handleEndGame = () => {
+    socket.emit(
+      "game:action",
+      { type: "END_GAME" },
+      (response: { status: string; data: any }) => {
+        if (response.status === "ok") {
+          console.log("Game ended successfully");
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
   return (
     <GameContext.Provider
       value={{
@@ -213,6 +254,8 @@ export const GameProvider = ({ children }: { children: React.ReactNode }) => {
         handlePeekCardPower,
         handleSpyCardPower,
         handleSwapCardPower,
+        handleCallCabo,
+        handleEndGame,
         setGame,
       }}
     >

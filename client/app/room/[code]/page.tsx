@@ -30,6 +30,7 @@ export default function Room({
     handleClickReadyBtn,
     joinRoom,
   } = useRoom(code, username);
+  
 
   useEffect(() => {
     joinRoom(code);
