@@ -3,14 +3,11 @@
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { io, Socket } from "socket.io-client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { clsx } from "clsx";
 import { useRoom } from "@/hooks/useRoom";
 import { useUsername } from "@/hooks/useUsername";
-
-const socket: Socket = io("http://localhost:8080");
 
 export default function Room({
   params,

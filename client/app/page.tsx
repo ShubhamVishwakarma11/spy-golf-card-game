@@ -12,9 +12,7 @@ import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { io, Socket } from "socket.io-client";
 
-const socket: Socket = io("http://localhost:8080");
 
 export default function Home() {
   const [username, setUsername] = useState<string>("");
