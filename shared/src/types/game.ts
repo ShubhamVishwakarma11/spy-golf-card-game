@@ -1,5 +1,5 @@
-import { TPlayer } from "./player";
-import { TCard } from "./card";
+import type { TPlayer } from "./player";
+import type { TCard } from "./card";
 
 export type TRoomState = "LOBBY" | "READY" | "GAME_ACTIVE" | "GAME_OVER";
 

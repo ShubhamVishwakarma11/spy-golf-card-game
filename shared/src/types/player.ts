@@ -1,4 +1,4 @@
-import { TCard } from "./card";
+import type { TCard } from "./card";
 
 export type TPlayerGrid = [
   [TCard | null, TCard | null],
