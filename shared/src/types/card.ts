@@ -21,4 +21,5 @@ export interface TCard {
   suit: Suit;
   rank: Rank;
   value: CardValue;
+  face: "UP" | "DOWN";
 }

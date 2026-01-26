@@ -1,7 +1,9 @@
 import type { THSMParams, THSMResponse } from "@shared/types/hsm.ts";
 import {
   checkPowerAndTransitionTurnState,
+  endPeeknSpyCardPowerPhase,
   transitionToCheckDiscardedCardPowerTurnState,
+  turnToNextPlayer,
 } from "../helpers/game.ts";
 
 export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
@@ -64,7 +66,7 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
 
           game.players[user!.username] = {
             ...player,
-            card_in_hand: card,
+            card_in_hand: {...card, face: "UP"},
           };
 
           game.turnState = { state: "CARD_DRAWN" };
@@ -127,7 +129,10 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
           }
 
           // Add card to discard pile
-          game.discardPile.push(player.card_in_hand);
+          game.discardPile.push({
+            ...player.card_in_hand,
+            face: "UP",
+          });
 
           // Remove card from player's card_in_hand
           game.players[user!.username] = {
@@ -210,10 +215,13 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
           }
 
           // Place the discarded grid card into the discard pile
-          game.discardPile.push(card);
+          game.discardPile.push({
+            ...card,
+            face: "UP",
+          });
 
           // Place the card from hand into the grid
-          player.grid[row][col] = player.card_in_hand;
+          player.grid[row][col] = {...player.card_in_hand, face: "DOWN"};
           player.card_in_hand = null;
 
           game.turnState = { state: "DUMP_CARD_LOBBY" };
@@ -310,7 +318,10 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
             };
           }
 
-          game.discardPile.push(card);
+          game.discardPile.push({
+            ...card,
+            face: "UP",
+          });
 
           player.grid[row][col] = null;
 
@@ -393,7 +404,10 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
             };
           }
 
-          game.discardPile.push(card);
+          game.discardPile.push({
+            ...card,
+            face: "UP",
+          });
           targetPlayer.grid[row][col] = null;
 
           game.turnState = {
@@ -544,7 +558,7 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
             return {
               callbackPayload: {
                 status: "error",
-                data: { message: "Invalid grid position" },
+                data: { message: "Invalid grid position" }, 
               },
             };
           }
@@ -560,11 +574,238 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
             };
           }
 
-          player.card_in_hand = card;
-          player.grid[row][col] = null;
+          const oldGame = game;
 
-          game.turnState = {
-            state: "POWER_USAGE_IN_PROGRESS",
+          player.grid[row][col] = {
+            ...card,
+            face: "UP",
+          } 
+
+          setTimeout(() => {
+            endPeeknSpyCardPowerPhase(oldGame); 
+          }, 5000);
+
+          return {
+            game,
+            callbackPayload: {
+              status: "ok",
+              data: { 
+                message: "Card peeked successfully",
+                game,
+              },
+            },
+            eventPayload: {
+              name: "game:update",
+              data: {
+                game,
+                username: user!.username,
+              },
+            },
+          };
+        }
+
+        default: {
+          return {
+            callbackPayload: {
+              status: "error",
+              data: { message: `Invalid action ${action.type} in AWAITING_PEEK_TARGET state` },
+            },
+          };
+        }
+      }
+    }
+
+    case "AWAITING_SPY_TARGET": {
+      switch (action.type) {
+        case "SPY_CARD_POWER": {
+          const player = game.players[user!.username];
+
+          if (!player) {
+            return {
+              callbackPayload: { 
+                status: "error",
+                data: { message: "Player not found" },
+              },
+            };
+          }
+
+          if (user!.username !== game.turnOrder[game.currentTurnIndex]) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Not your turn to spy a card" },
+              },
+            };
+          }
+
+          const target: { username: string; row: 0 | 1; col: 0 | 1 } =
+            action.payload;
+          const { row, col } = target;
+
+          console.log("Target:", target.username, "Row:", row, "Col:", col);
+
+          const targetPlayer = game.players[target.username];
+
+          if (!targetPlayer) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Target player not found" },
+              },
+            };
+          }
+
+          if (row < 0 || row > 1 || col < 0 || col > 1) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Invalid grid position" },
+              },
+            };
+          }
+
+          const card = targetPlayer.grid[row]?.[col];
+
+          if (!card) {
+            return {
+              callbackPayload
+              : {
+                status: "error",
+                data: { message: "No card at specified grid position" },
+              },
+            };
+          }
+
+          const oldGame = game;
+
+          targetPlayer.grid[row][col] = {
+            ...card,
+            face: "UP",
+          };
+
+          setTimeout(() => {
+            endPeeknSpyCardPowerPhase(oldGame);
+          }, 5000);
+
+          return {
+            game,
+            callbackPayload: {
+              status: "ok",
+              data: { message: "Card spied successfully", game },
+            },
+            eventPayload: {
+              name: "game:update",
+              data: {
+                game,
+                username: user!.username,
+              },
+            },
+          };
+        }
+
+        default: {
+          return {
+            callbackPayload: {
+              status: "error",
+              data: { message: `Invalid action ${action.type} in AWAITING_SPY_TARGET state` },
+            },
+          };
+        }
+      }
+
+    }
+
+    case "AWAITING_SWAP_TARGET": {
+      switch (action.type) {
+        case "SWAP_CARD_POWER": {
+          const player = game.players[user!.username];
+
+          if (!player) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Player not found" },
+              },
+            };
+          }
+
+          if (user!.username !== game.turnOrder[game.currentTurnIndex]) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Not your turn to swap a card" },
+              },
+            };
+          }
+
+          const {self, target} : {self: {row: 0 | 1; col: 0 | 1}; target: {row: 0 | 1; col: 0 | 1; username: string}} = action.payload;
+
+          const targetPlayer = game.players[target.username];
+          if (!targetPlayer) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Target player not found" },
+              },  
+            };
+          }
+          if (self.row < 0 || self.row > 1 || self.col < 0 || self.col > 1) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Invalid grid position" },
+              },
+            };
+          }
+          
+          if (target.row < 0 || target.row > 1 || target.col < 0 || target.col > 1) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "Invalid grid position" },
+              },
+            };
+          }
+
+          const selfCard = player.grid[self.row][self.col];
+          const targetCard = targetPlayer.grid[target.row][target.col];
+
+          if (!selfCard) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card at specified grid position" },
+              },
+            };
+          }
+
+          if (!targetCard) {
+            return {
+              callbackPayload: {
+                status: "error",
+                data: { message: "No card at specified grid position" },
+              },
+            };
+          }
+
+          player.grid[self.row][self.col] = targetCard;
+          targetPlayer.grid[target.row][target.col] = selfCard;
+
+          turnToNextPlayer(game); // Transition to next player
+
+          return {
+            game,
+            callbackPayload: {
+              status: "ok",
+              data: { message: "Card swapped successfully", game },
+            },
+            eventPayload: {
+              name: "game:update",
+              data: {
+                game,
+                username: user!.username,
+              },
+            },
           };
         }
       }

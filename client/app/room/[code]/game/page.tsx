@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { CardComponent } from "@/components/card/card";
 import { Button } from "@/components/ui/button";
 import { useGame } from "@/hooks/useGame";
@@ -14,8 +15,21 @@ export default function Page() {
     handleDumpSelfCard,
     handleDumpOpponentCard,
     handleGiveawayCard,
+    handleSpyCardPower,
+    handlePeekCardPower,
+    handleSwapCardPower,
   } = useGame();
   const { username } = useUsername();
+  const [selectedSwapCard, setSelectedSwapCard] = useState<{ row: number; col: number } | null>(null);
+
+  // Clear selected swap card when turn state changes
+  useEffect(() => {
+    if (game?.turnState.state !== "AWAITING_SWAP_TARGET") {
+      setSelectedSwapCard(null);
+    }
+  }, [game?.turnState.state]);
+
+    
 
   return (
     <div className="flex items-center justify-center ">
@@ -78,6 +92,31 @@ export default function Page() {
                               Dump Card{" "}
                             </Button>
                           )}
+
+
+                      {game.turnState.state === "AWAITING_SPY_TARGET" && game.turnOrder[game.currentTurnIndex] === username && (
+                        <Button
+                          onClick={() => handleSpyCardPower({ row: rowIndex, col: colIndex, username: playerKey })}
+                        >
+                          Spy Card
+                        </Button>
+                      )}
+
+                      {game.turnState.state === "AWAITING_SWAP_TARGET" &&
+                        game.turnOrder[game.currentTurnIndex] === username &&
+                        selectedSwapCard !== null && (
+                          <Button
+                            onClick={() => {
+                              handleSwapCardPower(
+                                selectedSwapCard,
+                                { row: rowIndex, col: colIndex, username: playerKey }
+                              );
+                              setSelectedSwapCard(null);
+                            }}
+                          >
+                            Swap Card
+                          </Button>
+                        )}
                         </div>
                       ))}
                     </div>
@@ -115,14 +154,14 @@ export default function Page() {
 
         {/* SELF INFO */}
         <div className="bg-zinc-100 p-2 rounded text-center">
-          <div className="flex mt-4">
+          <div className="flex mt-4 gap-4">
             <div className="flex flex-col gap-2">
               {game?.players[username]?.grid.map((row, rowIndex) => (
                 <div key={rowIndex} className="flex gap-2">
                   {row.map((card, colIndex) => (
                     <div key={colIndex} className="">
                       <CardComponent key={colIndex} card={card} />
-                      {game?.players[username]?.card_in_hand && (
+                      {game?.turnState.state === "CARD_DRAWN" && (
                         <Button
                           onClick={() =>
                             handleDiscardGridCard(rowIndex, colIndex)
@@ -142,6 +181,17 @@ export default function Page() {
                         </Button>
                       )}
 
+                      {game.turnState.state === "AWAITING_PEEK_TARGET" && game.turnOrder[game.currentTurnIndex] === username && (
+                        <Button
+                          onClick={() =>
+                            handlePeekCardPower(rowIndex, colIndex)
+                          }
+                        >
+                          Peek Card 
+                        </Button>
+                      )}
+
+
                       {game.turnState.state === "AWAITING_GIVEAWAY_CARD" &&
                         game.turnState.source === username && (
                           <Button
@@ -155,6 +205,26 @@ export default function Page() {
                             Giveaway Card
                           </Button>
                         )}
+
+                      {game.turnState.state === "AWAITING_SWAP_TARGET" &&
+                        game.turnOrder[game.currentTurnIndex] === username && (
+                          <Button
+                            onClick={() =>
+                              setSelectedSwapCard({ row: rowIndex, col: colIndex })
+                            }
+                            className={
+                              selectedSwapCard?.row === rowIndex &&
+                              selectedSwapCard?.col === colIndex
+                                ? "bg-blue-600"
+                                : ""
+                            }
+                          >
+                            {selectedSwapCard?.row === rowIndex &&
+                            selectedSwapCard?.col === colIndex
+                              ? "Selected"
+                              : "Select to Swap"}
+                          </Button>
+                        )}
                     </div>
                   ))}
                 </div>
@@ -165,9 +235,11 @@ export default function Page() {
               <div className="">
                 <p>Card in Hand: </p>
                 <CardComponent card={game?.players[username]?.card_in_hand} />
-                <Button onClick={handleDiscardDrawnCard}>
-                  Discard Drawn Card
-                </Button>
+                {game?.turnState.state === "CARD_DRAWN" && (
+                  <Button onClick={handleDiscardDrawnCard}>
+                    Discard Drawn Card
+                  </Button>
+                )}
               </div>
             )}
           </div>

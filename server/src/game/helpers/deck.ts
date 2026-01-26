@@ -60,6 +60,7 @@ export const createDeck: () => TCard[] = () => {
         suit,
         rank,
         value,
+        face: "DOWN",
       });
     }
   }

@@ -3,6 +3,7 @@ import { createDeck, shuffleDeck } from "@/game/helpers/deck.ts";
 import { getEmptyGrid } from "@/utils/emptyGrid.ts";
 import { games, io } from "@/server.ts";
 import type { TCard } from "@shared/types/card.ts";
+import type { TPlayer } from "@shared/types/player.ts";
 
 export const initializeGameState: (code: string) => TGameState = (code) => {
   console.log("Initializing game state for room:", code);
@@ -46,6 +47,8 @@ const dealCards = (state: TGameState): void => {
       const row = Math.floor(cardIndex / 2) as 0 | 1;
       const col = (cardIndex % 2) as 0 | 1;
 
+      if (row === 1) card.face = "UP";
+
       player.grid[row][col] = card;
     }
   }
@@ -66,6 +69,18 @@ export const startGame = (game: TGameState): TGameState => {
 
 export const endCardMemorizationPhase = (game: TGameState): void => {
   console.log(`Ending memorization phase for room ${game.roomId}`);
+
+  // flip all cards to face down
+  for (const player of Object.values(game.players)) {
+    if (!player) {
+      continue;
+    }
+    const username = player.username;
+    game.players[username] = {
+      ...player,
+      grid: player.grid.map((row) => row.map((card) => (card ? { ...card, face: "DOWN" } : null) )),
+    } as TPlayer;
+  }
 
   const newGame: TGameState = {
     ...game,
@@ -181,6 +196,24 @@ export const turnToNextPlayer = (game: TGameState): void => {
 
 export const endCardPowerPhase = (game: TGameState): void => {
   turnToNextPlayer(game);
+};
+
+export const endPeeknSpyCardPowerPhase = (game: TGameState): void => {
+  turnToNextPlayer(game);
+  for (const player of Object.values(game.players)) {
+    if (!player) {
+      continue; 
+    }
+    const username = player.username;
+    game.players[username] = {
+      ...player,
+      grid: player.grid.map((row) => row.map((card) => (card ? { ...card, face: "DOWN" } : null) )),
+    } as TPlayer;
+  }
+  games.set(game.roomId, game);
+  io.to(game.roomId).emit("game:update", {
+    game,
+  });
 };
 
 export const endGame = (game: TGameState): void => {};

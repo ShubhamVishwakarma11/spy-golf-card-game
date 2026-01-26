@@ -18,6 +18,9 @@ interface GameContextType {
     username: string;
   }) => void;
   handleGiveawayCard: (target: { row: number; col: number }) => void;
+  handlePeekCardPower: (row: number, col: number) => void;
+  handleSpyCardPower: (target: { row: number; col: number; username: string }) => void;
+  handleSwapCardPower: (self: { row: number; col: number }, target: { row: number; col: number; username: string }) => void;
   setGame: (game: TGameState | null) => void;
 }
 
@@ -152,6 +155,51 @@ export const GameProvider = ({ children }: { children: React.ReactNode }) => {
     );
   };
 
+  const handlePeekCardPower = (row: number, col: number) => {
+    socket.emit(
+      "game:action",
+      { type: "PEEK_CARD_POWER", payload: { row, col } },
+      (response: { status: string; data: any }) => {
+        if (response.status === "ok") {
+          console.log("Card peeked successfully");
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
+  const handleSpyCardPower = ( target: { row: number; col: number; username: string }) => {
+    socket.emit(
+      "game:action",
+      { type: "SPY_CARD_POWER", payload:  target  },
+      (response: { status: string; data: any }) => { 
+        if (response.status === "ok") {
+          console.log("Card spied successfully");
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
+  const handleSwapCardPower = (self: { row: number; col: number }, target: { row: number; col: number; username: string }) => {
+    socket.emit(
+      "game:action",
+      { type: "SWAP_CARD_POWER", payload: { self, target } },
+      (response: { status: string; data: any }) => {
+        if (response.status === "ok") {
+          console.log("Card swapped successfully");
+          setGame(response.data.game);
+        } else {
+          toast.error(response.data.message);
+        }
+      }
+    );
+  };
+
   return (
     <GameContext.Provider
       value={{
@@ -162,6 +210,9 @@ export const GameProvider = ({ children }: { children: React.ReactNode }) => {
         handleDumpSelfCard,
         handleDumpOpponentCard,
         handleGiveawayCard,
+        handlePeekCardPower,
+        handleSpyCardPower,
+        handleSwapCardPower,
         setGame,
       }}
     >
