@@ -1,8 +1,8 @@
-# Dependency directories
-node_modules/
+node_modules
+.DS_Store
 dist/
 build/
-
-# Environment variables (CRITICAL)
 .env
-.DS_Store
+.vercel
+.turbo
+pnpm-lock.yaml

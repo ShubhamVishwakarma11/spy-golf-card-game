@@ -13,6 +13,8 @@
   "license": "ISC",
   "description": "Server for the Spy Golf card game",
   "dependencies": {
+    "@spy-golf/shared": "workspace:*",
+    "@socket.io/admin-ui": "^0.5.1",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
