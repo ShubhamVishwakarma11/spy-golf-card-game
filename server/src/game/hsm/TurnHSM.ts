@@ -4,7 +4,7 @@ import {
   endPeeknSpyCardPowerPhase,
   transitionToCheckDiscardedCardPowerTurnState,
   turnToNextPlayer,
-} from "../helpers/game.ts";
+} from "@/game/helpers/game.js";
 
 export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
   game,

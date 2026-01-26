@@ -1,8 +1,8 @@
 import type { Socket } from "socket.io";
 import type { TGameAction, TGameState } from "@shared/types/game.ts";
-import { games } from "@/server.ts";
-import { MasterHSM } from "@/game/hsm/MasterHSM.ts";
-import { broadcastGameState, personalizeGameState } from "@/game/helpers/socket.ts";
+import { games } from "@/server.js";
+import { MasterHSM } from "@/game/hsm/MasterHSM.js";
+import { broadcastGameState, personalizeGameState } from "@/game/helpers/socket.js";
 
 export const handleGameAction = (
   socket: Socket,

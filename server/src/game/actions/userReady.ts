@@ -1,5 +1,5 @@
 import type { THSMParams, THSMResponse } from "@shared/types/hsm.ts";
-import { endCardMemorizationPhase, startGame } from "../helpers/game.ts";
+import { endCardMemorizationPhase, startGame } from "@/game/helpers/game.js";
 
 export const handleUserReadyAction: ({
   game,
@@ -10,7 +10,7 @@ export const handleUserReadyAction: ({
     // callback({ status: "error", message: "User not in a room" });
     return {
       callbackPayload: {
-        status: "error",
+        status: "error",  
         data: { message: "User not in a room" },
       },
     };

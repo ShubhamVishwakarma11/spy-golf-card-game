@@ -1,6 +1,6 @@
 import type { THSMResponse, THSMParams } from "@shared/types/hsm.ts";
-import { handleUserReadyAction } from "../actions/userReady.ts";
-import { GameHSM } from "./GameHSM.ts";
+import { handleUserReadyAction } from "@/game/actions/userReady.js";
+import { GameHSM } from "@/game/hsm/GameHSM.js";
 
 export const LobbyHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
   game,

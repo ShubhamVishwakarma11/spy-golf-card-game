@@ -1,10 +1,10 @@
-import type { TGameState } from "@shared/types/game.ts";
-import { createDeck, shuffleDeck } from "@/game/helpers/deck.ts";
-import { getEmptyGrid } from "@/utils/emptyGrid.ts";
-import { games, io } from "@/server.ts";
+import { createDeck, shuffleDeck } from "@/game/helpers/deck.js";
+import { getEmptyGrid } from "@/utils/emptyGrid.js";
+import { games, io } from "@/server.js";
 import type { TCard } from "@shared/types/card.ts";
 import type { TPlayer } from "@shared/types/player.ts";
-import { broadcastGameState } from "./socket.ts";
+import { broadcastGameState } from "@/game/helpers/socket.js";
+import type { TGameState } from "@shared/types/game.ts";
 
 
 export const initializeGameState: (code: string) => TGameState = (code) => {

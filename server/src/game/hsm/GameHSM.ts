@@ -1,6 +1,6 @@
 import type { THSMParams, THSMResponse } from "@shared/types/hsm.ts";
-import { TurnHSM } from "./TurnHSM.ts";
-import { endGame } from "../helpers/game.ts";
+import { TurnHSM } from "@/game/hsm/TurnHSM.js";
+import { endGame } from "@/game/helpers/game.js";
 
 export const GameHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
   game,

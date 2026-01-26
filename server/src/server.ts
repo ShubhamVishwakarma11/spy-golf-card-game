@@ -4,7 +4,7 @@ import dotenv from "dotenv";
 import { Server } from "socket.io";
 import { createServer } from "http";
 
-import { eventHandlers } from "@/socket/handlers/index.handler.ts";
+import { eventHandlers } from "@/socket/handlers/index.handler.js";
 import type { TGameState } from "@shared/types/game.ts";
 
 // Load environment variables

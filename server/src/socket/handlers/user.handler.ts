@@ -1,5 +1,5 @@
-import { games } from "@/server.ts";
-import { startGame } from "@/game/helpers/game.ts";
+import { games } from "@/server.js";
+import { startGame } from "@/game/helpers/game.js";
 
 export const handleUserReady = (
   socket: any,
