@@ -1,4 +1,4 @@
-import { io } from "@/server.ts";
+import { io } from "@/server.js";
 import type { TGameState } from "@shared/types/game.ts";
 import type { TCard } from "@shared/types/card.ts";
 import type { TPlayerGrid } from "@shared/types/player.ts";

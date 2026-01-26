@@ -1,6 +1,6 @@
-import { initializeGameState } from "@/game/helpers/game.ts";
-import { games } from "@/server.ts";
-import { getEmptyGrid } from "@/utils/emptyGrid.ts";
+import { initializeGameState } from "@/game/helpers/game.js";
+import { games } from "@/server.js";
+import { getEmptyGrid } from "@/utils/emptyGrid.js";
 
 export const handleJoinRoom = async (
   socket: any,

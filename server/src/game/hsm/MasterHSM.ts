@@ -1,5 +1,5 @@
 import type { THSMParams, THSMResponse } from "@shared/types/hsm.ts";
-import { LobbyHSM } from "./LobbyHSM.ts";
+import { LobbyHSM } from "@/game/hsm/LobbyHSM.js";
 
 export const MasterHSM: ({
   game,

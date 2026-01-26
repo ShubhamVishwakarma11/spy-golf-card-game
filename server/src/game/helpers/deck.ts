@@ -1,4 +1,4 @@
-import type { TCard } from "@shared/types/card.ts";
+import type { TCard } from "@shared/types/card.ts"; 
 
 const getCardValue = (rank: TCard["rank"]): TCard["value"] => {
   switch (rank) {
