@@ -57,9 +57,16 @@ export const GameProvider = ({ children }: { children: React.ReactNode }) => {
       console.log("Updated game state after game end:", data.game);
     });
 
+    socket.on("game:error", (data) => {
+      toast.error(data.message);
+    });
+
     return () => {
       socket.off("game:update");
       socket.off("game:card_drawn");
+      socket.off("game:card_discarded");
+      socket.off("game:error");
+      socket.off("game:game_end");
     };
   }, []);
 

@@ -2,6 +2,8 @@ import type { TCard } from "@shared/types/card.ts";
 
 const getCardValue = (rank: TCard["rank"]): TCard["value"] => {
   switch (rank) {
+    case "?":
+      throw new Error("Invalid card rank");
     case "A":
       return 1;
     case "2":

@@ -137,7 +137,7 @@ export const RoomProvider = ({ children }: { children: React.ReactNode }) => {
         if (response.status === "ok") {
           const { game } = response.data;
 
-          console.log("‼️‼️‼️ Game State on clicking ready button:", game);
+          console.log("Game State on clicking ready button:", game);
           setPlayers(Object.values(game.players));
           toast.success(`You are ready!`);
           setGame(game);

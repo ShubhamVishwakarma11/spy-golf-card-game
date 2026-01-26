@@ -39,7 +39,9 @@ export const CardComponent = ({ card }: { card: TCard | null }) => {
           ? "♦"
           : suit === "clubs"
           ? "♣"
-          : "♠"}
+          : suit === "spades"
+          ? "♠"
+          : "?"}
       </div>
     </div>
   );

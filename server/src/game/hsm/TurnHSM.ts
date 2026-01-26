@@ -726,7 +726,7 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
 
           targetPlayer.grid[row][col] = {
             ...card,
-            face: "UP",
+            face: user!.username,
           };
 
           setTimeout(() => {

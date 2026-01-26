@@ -2,6 +2,7 @@ import type { Socket } from "socket.io";
 import type { TGameAction, TGameState } from "@shared/types/game.ts";
 import { games } from "@/server.ts";
 import { MasterHSM } from "@/game/hsm/MasterHSM.ts";
+import { broadcastGameState, personalizeGameState } from "@/game/helpers/socket.ts";
 
 export const handleGameAction = (
   socket: Socket,
@@ -26,13 +27,12 @@ export const handleGameAction = (
   if (state.game) {
     games.set(roomId, state.game);
   }
-
-  socket
-    .to(roomId)
-    .emit(state.eventPayload?.name || "game:unknown", state.eventPayload?.data);
+  if (state.eventPayload) {
+    broadcastGameState(state.eventPayload?.name || "game:unknown", state.eventPayload?.data, [username]);
+  }
 
   callback({
     status: state.callbackPayload?.status || "ok",
-    data: state.callbackPayload?.data,
+    data: { ...state.callbackPayload?.data, game: state.callbackPayload?.data?.game ? personalizeGameState(state.callbackPayload?.data?.game as TGameState, username) : undefined },
   });
 };

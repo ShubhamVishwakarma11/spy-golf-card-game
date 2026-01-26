@@ -4,6 +4,7 @@ import { getEmptyGrid } from "@/utils/emptyGrid.ts";
 import { games, io } from "@/server.ts";
 import type { TCard } from "@shared/types/card.ts";
 import type { TPlayer } from "@shared/types/player.ts";
+import { broadcastGameState } from "./socket.ts";
 
 
 export const initializeGameState: (code: string) => TGameState = (code) => {
@@ -88,9 +89,10 @@ export const endCardMemorizationPhase = (game: TGameState): void => {
     gamePhaseState: "PLAYING",
     turnState: { state: "WAITING_FOR_PLAY" },
   };
-  io.to(game.roomId).emit("game:update", {
-    game: newGame,
-  });
+  broadcastGameState("game:update", { game: newGame });
+  // io.to(game.roomId).emit("game:update", {
+  //   game: newGame,
+  // });
   games.set(game.roomId, newGame);
 };
 
@@ -100,7 +102,8 @@ export const transitionToCheckDiscardedCardPowerTurnState = (
   const game = games.get(roomId);
 
   if (!game) {
-    io.to(roomId).emit("game:update", {
+    
+    io.to(roomId).emit("game:error", {
       status: "error",
       data: { message: "Game not found" },
     });
@@ -115,9 +118,10 @@ export const transitionToCheckDiscardedCardPowerTurnState = (
 
     checkPowerAndTransitionTurnState(game);
     games.set(roomId, game);
-    io.to(roomId).emit("game:update", {
-      game,
-    });
+    broadcastGameState("game:update", { game });
+    // io.to(roomId).emit("game:update", {
+    //   game,
+    // });
   }
 };
 
@@ -125,7 +129,7 @@ export const checkPowerAndTransitionTurnState = (game: TGameState) => {
   const roomId = game.roomId;
 
   if (!game) {
-    io.to(roomId).emit("game:update", {
+    io.to(roomId).emit("game:error", {
       status: "error",
       data: { message: "Game not found" },
     });
@@ -136,7 +140,7 @@ export const checkPowerAndTransitionTurnState = (game: TGameState) => {
     const card = game.discardPile[game.discardPile.length - 1];
 
     if (!card) {
-      io.to(roomId).emit("game:update", {
+      io.to(roomId).emit("game:error", {
         status: "error",
         data: { message: "No card in discard pile" },
       });
@@ -160,6 +164,8 @@ export const getCardPower = (
   card: TCard
 ): "NO_POWER" | "PEEK" | "SPY" | "SWAP" => {
   switch (card.rank) {
+    case "?":
+      throw new Error("Invalid card rank");
     case "A":
       return "NO_POWER";
     case "2":
@@ -217,9 +223,10 @@ export const endPeeknSpyCardPowerPhase = (game: TGameState): void => {
     } as TPlayer;
   }
   games.set(game.roomId, game);
-  io.to(game.roomId).emit("game:update", {
-    game,
-  });
+  broadcastGameState("game:update", { game });
+  // io.to(game.roomId).emit("game:update", {
+  //   game,
+  // });
 };
 
 export const calculateScores = (game: TGameState): void => {
@@ -238,9 +245,10 @@ export const calculateScores = (game: TGameState): void => {
       } as TPlayer;
     }
     games.set(game.roomId, game);
-    io.to(game.roomId).emit("game:update", {
-      game,
-    });
+    broadcastGameState("game:update", { game });
+    // io.to(game.roomId).emit("game:update", {
+    //   game,
+    // });
 }
 
 export const endGame = (game: TGameState): void => {
@@ -264,7 +272,8 @@ export const endGame = (game: TGameState): void => {
   }
 
   games.set(game.roomId, game);
-  io.to(game.roomId).emit("game:game_end", {
-    game,
-  });
+  broadcastGameState("game:game_end", { game });
+  // io.to(game.roomId).emit("game:game_end", {
+  //   game,
+  // });
 };
