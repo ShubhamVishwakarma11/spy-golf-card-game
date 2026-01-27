@@ -4,8 +4,8 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "build": "tsc",
-    "start": "node dist/server.js",
+    "build": "tsc && tsc-alias && rm -rf dist/shared",
+    "start": "node dist/server/src/server.js",
     "dev": "nodemon --exec tsx src/server.ts"
   },
   "keywords": [],
@@ -13,8 +13,8 @@
   "license": "ISC",
   "description": "Server for the Spy Golf card game",
   "dependencies": {
-    "@spy-golf/shared": "workspace:*",
     "@socket.io/admin-ui": "^0.5.1",
+    "@spy-golf/shared": "workspace:*",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
@@ -25,6 +25,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^25.0.6",
     "nodemon": "^3.1.11",
+    "tsc-alias": "^1.8.16",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"
   }
