@@ -625,7 +625,11 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
           player.grid[row][col] = {
             ...card,
             face: "UP",
-          } 
+          }
+          
+          game.turnState = {
+            state: "PEEK_CARD_POWER_USED"
+          }
 
           setTimeout(() => {
             endPeeknSpyCardPowerPhase(oldGame); 
@@ -728,6 +732,11 @@ export const TurnHSM: ({ game, user, action }: THSMParams) => THSMResponse = ({
             ...card,
             face: user!.username,
           };
+
+
+          game.turnState = {
+            state: "SPY_CARD_POWER_USED"
+          }
 
           setTimeout(() => {
             endPeeknSpyCardPowerPhase(oldGame);
